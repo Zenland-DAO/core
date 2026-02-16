@@ -1,0 +1,71 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "deployer": "0x9a5cd13dd4fe3e6c12bfba87c5a20be626e7d94a",
+  "contracts": {
+    "FeeManager": {
+      "address": "0x412c2dcdcd4d1de95c37246d0fb54f1a0b9a1f2f",
+      "txHash": "0xec5dde433f0374b5ca4e4b7e5afa1540ed5f385e7e7a3f322b7618d5daa88a76",
+      "blockNumber": 10231793,
+      "constructorArgs": [
+        "0x9a5cd13dd4fe3e6c12bfba87c5a20be626e7d94a",
+        "0xFEa9A7879118BD78247b40C6301B29043E4E8051"
+      ],
+      "verified": true,
+      "deployedAt": "2026-02-10T13:43:27.689Z"
+    },
+    "AgentRegistry": {
+      "address": "0x50cdb07a74a1898308eb2331940dd6b9263cce56",
+      "txHash": "0x03a897479d62ae6c9214efb6f1f9efc39302ac1ac17ddb35a72e5904d420430c",
+      "blockNumber": 10231794,
+      "constructorArgs": [
+        "0x9a5cd13dd4fe3e6c12bfba87c5a20be626e7d94a",
+        "0xe4b758C752DD784FFA1f3D402e4401F4dD52F1ee",
+        "0x412c2dcdcd4d1de95c37246d0fb54f1a0b9a1f2f"
+      ],
+      "verified": true,
+      "deployedAt": "2026-02-10T13:43:39.290Z"
+    },
+    "EscrowImplementation": {
+      "address": "0xa28bb288425a8b82523a064a8fad7337a550a9d1",
+      "txHash": "0x865046507f0fcc103871545bb2b4b05c1e70880af426ed4203f55e7c4a8f7ea3",
+      "blockNumber": 10231795,
+      "constructorArgs": [],
+      "verified": true,
+      "deployedAt": "2026-02-10T13:43:50.317Z"
+    },
+    "EscrowFactoryImplementation": {
+      "address": "0xfe4678b7b4893d984b98078cc2aec9d25b518d40",
+      "txHash": "0xc6bf8c7a17840c374beea5df062cfaa935fdefd3323e06a6bdbf53bcfe84a65f",
+      "blockNumber": 10231796,
+      "constructorArgs": [],
+      "verified": true,
+      "deployedAt": "2026-02-10T13:44:05.702Z"
+    },
+    "EscrowFactory": {
+      "address": "0x9f5b706288ce48ae26a161664cd6b15b9c9ebc5e",
+      "txHash": "0xfc5d7401ab5938f53c26679be7532c9a93fea13ece3043d333dfb707bda28954",
+      "blockNumber": 10231797,
+      "constructorArgs": [
+        "0xfe4678b7b4893d984b98078cc2aec9d25b518d40",
+        "0xc0c53b8b00000000000000000000000050cdb07a74a1898308eb2331940dd6b9263cce56000000000000000000000000412c2dcdcd4d1de95c37246d0fb54f1a0b9a1f2f0000000000000000000000009a5cd13dd4fe3e6c12bfba87c5a20be626e7d94a"
+      ],
+      "verified": true,
+      "deployedAt": "2026-02-10T13:44:16.415Z"
+    }
+  },
+  "configuration": {
+    "factorySetInRegistry": true,
+    "implementationRegistered": true,
+    "defaultVersionSet": true,
+    "implementationSemverSet": true,
+    "feeManagerOwnershipTransferred": true,
+    "agentRegistryOwnershipTransferred": true,
+    "factoryOwnershipTransferred": true,
+    "tokensWhitelisted": [
+      "USDC",
+      "USDT"
+    ]
+  },
+  "updatedAt": "2026-02-10T13:47:38.434Z"
+}

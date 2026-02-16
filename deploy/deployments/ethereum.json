@@ -1,0 +1,71 @@
+{
+  "network": "ethereum",
+  "chainId": 1,
+  "deployer": "0x2deed2ebe9c1f177a541744c45c500f872d3ad8a",
+  "contracts": {
+    "FeeManager": {
+      "address": "0x9c364b9b5020bc63e074d43f7c68493c0bbdb0cd",
+      "txHash": "0x8626f1624b98304b5ef4d7a62dc5157299fd4ed850998e8e29a5df8cad9e0d51",
+      "blockNumber": 24426845,
+      "constructorArgs": [
+        "0x2deed2ebe9c1f177a541744c45c500f872d3ad8a",
+        "0xcF3f26F73AEc469dfc5a0940b157214fD730B0FB"
+      ],
+      "verified": true,
+      "deployedAt": "2026-02-10T14:03:05.019Z"
+    },
+    "AgentRegistry": {
+      "address": "0xb528f6ba2d75c383dfe6cdab9957a6cd6b45d90d",
+      "txHash": "0x1bb2c9cca7288a86f28ff033bbca0de48d277ba5c6a8df749b0535c3d7ee44bf",
+      "blockNumber": 24426846,
+      "constructorArgs": [
+        "0x2deed2ebe9c1f177a541744c45c500f872d3ad8a",
+        "0x5e7A494312d1943aa01682059dF1C0D2f3A27c32",
+        "0x9c364b9b5020bc63e074d43f7c68493c0bbdb0cd"
+      ],
+      "verified": true,
+      "deployedAt": "2026-02-10T14:03:19.688Z"
+    },
+    "EscrowImplementation": {
+      "address": "0xf9c16945022a6ac8739a621c8eea4218f26b852c",
+      "txHash": "0x7598f83e5e0dc4c24313356c60a22999539d4c2fdda8f43df9585c5218fa4dc5",
+      "blockNumber": 24426847,
+      "constructorArgs": [],
+      "verified": true,
+      "deployedAt": "2026-02-10T14:03:29.934Z"
+    },
+    "EscrowFactoryImplementation": {
+      "address": "0x81860ae321ef1d51d66f6a217dc3613adef0151c",
+      "txHash": "0x8bc4f878e441021f958a7fd6432856499771ed93131bfd7aee969f40e37fefc1",
+      "blockNumber": 24426848,
+      "constructorArgs": [],
+      "verified": true,
+      "deployedAt": "2026-02-10T14:03:40.236Z"
+    },
+    "EscrowFactory": {
+      "address": "0x11c6bb595824014e1c11c6b4a6ad2095cf7d22ab",
+      "txHash": "0x3f88fbf7daa6c4acec5978a43036900297efea82c64d0ecd1f50e5dba49c245e",
+      "blockNumber": 24426849,
+      "constructorArgs": [
+        "0x81860ae321ef1d51d66f6a217dc3613adef0151c",
+        "0xc0c53b8b000000000000000000000000b528f6ba2d75c383dfe6cdab9957a6cd6b45d90d0000000000000000000000009c364b9b5020bc63e074d43f7c68493c0bbdb0cd0000000000000000000000002deed2ebe9c1f177a541744c45c500f872d3ad8a"
+      ],
+      "verified": true,
+      "deployedAt": "2026-02-10T14:03:50.551Z"
+    }
+  },
+  "configuration": {
+    "factorySetInRegistry": true,
+    "implementationRegistered": true,
+    "defaultVersionSet": true,
+    "implementationSemverSet": true,
+    "feeManagerOwnershipTransferred": true,
+    "agentRegistryOwnershipTransferred": true,
+    "factoryOwnershipTransferred": true,
+    "tokensWhitelisted": [
+      "USDC",
+      "USDT"
+    ]
+  },
+  "updatedAt": "2026-02-10T14:06:56.365Z"
+}
