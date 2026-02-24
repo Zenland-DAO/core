@@ -31,11 +31,11 @@ All contracts are verified on Etherscan.
 
 | Contract | Address |
 |----------|---------|
-| EscrowFactory (Proxy) | [`0x11c6bb595824014e1c11c6b4a6ad2095cf7d22ab`](https://etherscan.io/address/0x11c6bb595824014e1c11c6b4a6ad2095cf7d22ab) |
-| EscrowFactory (Implementation) | [`0x81860ae321ef1d51d66f6a217dc3613adef0151c`](https://etherscan.io/address/0x81860ae321ef1d51d66f6a217dc3613adef0151c) |
-| EscrowImplementation | [`0xf9c16945022a6ac8739a621c8eea4218f26b852c`](https://etherscan.io/address/0xf9c16945022a6ac8739a621c8eea4218f26b852c) |
-| FeeManager | [`0x9c364b9b5020bc63e074d43f7c68493c0bbdb0cd`](https://etherscan.io/address/0x9c364b9b5020bc63e074d43f7c68493c0bbdb0cd) |
-| AgentRegistry | [`0xb528f6ba2d75c383dfe6cdab9957a6cd6b45d90d`](https://etherscan.io/address/0xb528f6ba2d75c383dfe6cdab9957a6cd6b45d90d) |
+| EscrowFactory (Proxy) | [`0xba2c6322fd59e2703a28d82db572950297600129`](https://etherscan.io/address/0xba2c6322fd59e2703a28d82db572950297600129) |
+| EscrowFactory (Implementation) | [`0x5f2e840875b10315e4b09fc40a48b37e1b960ec7`](https://etherscan.io/address/0x5f2e840875b10315e4b09fc40a48b37e1b960ec7) |
+| EscrowImplementation | [`0xcd982ee65c573aa45a4a41c57b3f60b68be3d9aa`](https://etherscan.io/address/0xcd982ee65c573aa45a4a41c57b3f60b68be3d9aa) |
+| FeeManager | [`0x14f582bd5ddbc3e8416b9d3a9e5f0d3b6ce4206f`](https://etherscan.io/address/0x14f582bd5ddbc3e8416b9d3a9e5f0d3b6ce4206f) |
+| AgentRegistry | [`0x3406c744958b182d6edd2615ff9e53f0fbc60802`](https://etherscan.io/address/0x3406c744958b182d6edd2615ff9e53f0fbc60802) |
 
 ### Sepolia Testnet
 

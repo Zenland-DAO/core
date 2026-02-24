@@ -47,9 +47,9 @@ export const SEPOLIA_CONFIG: NetworkConfig = {
 export const ETHEREUM_CONFIG: NetworkConfig = {
   name: "ethereum",
   chainId: 1,
-  treasury: "0xcF3f26F73AEc469dfc5a0940b157214fD730B0FB", 
-  daoTimelock: "0xcF3f26F73AEc469dfc5a0940b157214fD730B0FB", 
-  daoToken: "0x5e7A494312d1943aa01682059dF1C0D2f3A27c32",
+  treasury: "0xA9790aC657BD38C8Ef2568c1642b02d2B96F20dD", // DAOTimelock address
+  daoTimelock: "0xA9790aC657BD38C8Ef2568c1642b02d2B96F20dD", // DAOTimelock address
+  daoToken: "0xa6bE5AE3bC634cF44439845365a01c2Cd705F32D",
   explorerUrl: "https://etherscan.io",
   tokens: {
     USDC: {
