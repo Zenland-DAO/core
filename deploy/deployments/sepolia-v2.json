@@ -1,0 +1,29 @@
+{
+  "chain": "sepolia",
+  "chainId": 11155111,
+  "deployer": "0x7BC77B30E6cDa186F5b33Ca59c7C012eBFFB025c",
+  "sigDeployer": "0x1b08e4Aba959fc9534ad29ab34f565aaa77F5748",
+  "escrowV2": "0x00DE7535eE62738CE75aeaDfc403877dBBd45A40",
+  "testUsdc": "0xc4fb51D2263f317AA4907c61bdBdC23D337df1DB",
+  "testDaoToken": "0xAdc1B87A98B55c6c5d5E1D1bb2Ca56DF4a384A1d",
+  "feeManager": "0x3Ac03ab7330A46e96cbdD148177DFEBA5d128024",
+  "factoryImpl": "0x2D47e1653f6319d2c35771d82f68316B0498f3A4",
+  "factory": "0xB92AA18d6d08CEF9cef4D1A3e4AC932abDDE492e",
+  "agentRegistryV2": "0x66dC99A15590ab178920f24977ebB35D84594aCe",
+  "owner": "0x7BC77B30E6cDa186F5b33Ca59c7C012eBFFB025c",
+  "tokens": [
+    {
+      "symbol": "USDC",
+      "address": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "decimals": 6
+    },
+    {
+      "symbol": "tUSDC",
+      "address": "0xc4fb51D2263f317AA4907c61bdBdC23D337df1DB",
+      "decimals": 6
+    }
+  ],
+  "sellerAcceptTime": "3600",
+  "semver": "2.0.0",
+  "startBlock": "12348393"
+}

@@ -1,0 +1,23 @@
+{
+  "step": "F3 (runbook L2)",
+  "daolandFactory": "0xb07D4592B9D3fC54cbbb92F43018F5968C186786",
+  "creator": "0xB43Df8ef98aAD038C30247629bD53EF19628Fb7e",
+  "token": "0x711A3DCb9610c83a463f4C432D7A3cA7C9eEaB4d",
+  "timelock": "0x48FD6a996d28F57a0FA2A84A471dfFfa88d5d9C7",
+  "governor": "0x2749205F524C0BAFA1310Cd191239Aad11f51E97",
+  "settings": {
+    "daoName": "Zenland DAO (F3 test)",
+    "tokenName": "Zenland F3 Test",
+    "tokenSymbol": "tZENF3",
+    "totalSupply": "100000000000000000000000000",
+    "maxSupply": "0",
+    "creatorShareBps": 100,
+    "quorumPercent": 1,
+    "proposalThreshold": "1000000000000000000000000",
+    "votingDelay": 60,
+    "votingPeriod": 300,
+    "timelockDelay": "60"
+  },
+  "hash": "0x6e1669f028f1ed04e4b8eef0f85237db7b2f1c45923683d6397003797b0fb6c7",
+  "block": "12387058"
+}

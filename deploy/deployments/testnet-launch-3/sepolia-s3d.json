@@ -1,0 +1,9 @@
+{
+  "step": "S3d",
+  "factoryProxy": "0x582353Da1C83857618D582aa499aB0c8032C87Fb",
+  "implementation": "0x01549C75F4d7cC98aCDE26f5a1cAe3ea6ea59592",
+  "deployer": "0x43095a35f6374545668F356CF9de0897e9c2Ae72",
+  "nonce": 50,
+  "hash": "0x191313b108e433aa8ed699b86207ca21527fdf0e698046d2a3167c2b847be6c0",
+  "block": "12430658"
+}
