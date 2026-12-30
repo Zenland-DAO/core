@@ -43,3 +43,4 @@ Thumbs.db
 
 # deploy/v2 generated plans and dry-run reports
 /deploy/v2/out
+/deploy/partners/out
