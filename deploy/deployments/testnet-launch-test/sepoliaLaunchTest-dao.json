@@ -1,5 +1,5 @@
 {
-  "step": "F3 (runbook L2)",
+  "step": "launch test: the test DAO",
   "daolandFactory": "0xb07D4592B9D3fC54cbbb92F43018F5968C186786",
   "creator": "0xB43Df8ef98aAD038C30247629bD53EF19628Fb7e",
   "token": "0x711A3DCb9610c83a463f4C432D7A3cA7C9eEaB4d",

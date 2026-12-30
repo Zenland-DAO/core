@@ -45,7 +45,7 @@ contract MockApiShortReturn {
 
 /**
  * @title FreshOnlyFactoryV2Test
- * @notice Spec D23 (v2-plan Z21), pinned by fuzzing (v2-plan F1t): (1) registerImplementation never stores anything
+ * @notice The factory has no v1 path, pinned by fuzzing: (1) registerImplementation never stores anything
  *         but an API-2 escrow, never overwrites, and latestVersion is the highest version stored; (2) initializeFresh
  *         never runs twice, never on a proxy that has an owner (a v1-storage proxy upgraded to this code, as the
  *         testnet stacks are), not even inside the owner's upgradeToAndCall; (3) slots 2 and 3 are never written;
@@ -102,7 +102,7 @@ contract FreshOnlyFactoryV2Test is Test {
     }
 
     /// @dev A proxy made with v1 storage (owner dao, defaultVersion 1, a registry in slot 3), upgraded to this code
-    ///      by a plain upgradeToAndCall, as T7b does to the testnet factories: _initialized stays 1.
+    ///      by a plain upgradeToAndCall, as the testnet factories were: _initialized stays 1.
     function _upgradedV1Proxy() internal returns (EscrowFactoryV2 f, address registry) {
         registry = address(new MockRevertingRegistry());
         EscrowFactory v1Impl = new EscrowFactory();
@@ -297,7 +297,7 @@ contract FreshOnlyFactoryV2Test is Test {
 
         _fundBuyer(f);
         (EscrowTypesV2.Offer memory o, bytes memory sig) = _offer(f, salt);
-        vm.prank(seller); // a private offer: only its seller publishes it (audit A-28)
+        vm.prank(seller); // a private offer: only its seller publishes it
         f.publishOffer(o, sig, "text");
         vm.prank(buyer);
         f.acceptOffer(o, sig);

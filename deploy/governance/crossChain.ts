@@ -1,13 +1,13 @@
 /**
- * @fileoverview Turns "call X on chain Y" into the calls the DAO timelock on Ethereum makes (docs/v2-spec.md §15.4).
+ * @fileoverview Turns "call X on chain Y" into the calls the DAO timelock on Ethereum makes (see docs/v2-spec.md).
  *
- * Pure functions, no network. The mainnet timelock is the new Zenland DAO's (Z19, made with DAOLand), read from
- * deploy/v2/mainnet-launch.json (or ZENLAND_LAUNCH_FILE) when the caller doesn't pass the launch values; while it is
- * still null there, every mainnet proposal is refused. Used by build-proposal.ts (the command) and by the tests
- * (test/typescript/v2/CrossChainGovernance.test.ts, and the fork test that executes a built proposal through the real
- * timelock and replays the bridge messages on Arbitrum, Base and Polygon forks).
+ * Pure functions, no network. The mainnet timelock is the Zenland DAO's, read from deploy/v2/mainnet-launch.json (or
+ * ZENLAND_LAUNCH_FILE) when the caller doesn't pass the launch values; while it is null there, every mainnet proposal is
+ * refused. Used by build-proposal.ts (the command) and by the tests (test/typescript/v2/CrossChainGovernance.test.ts, and
+ * the fork test that executes a built proposal through a real timelock and replays the bridge messages on Arbitrum, Base
+ * and Polygon forks).
  *
- * How each chain is reached (§15.1, §15.2):
+ * How each chain is reached:
  *   ethereum → the timelock calls the target itself.
  *   arbitrum → Inbox.createRetryableTicket; arrives from alias(timelock). One call per ticket. Costs ETH (value).
  *   base     → OptimismPortal.depositTransaction; arrives from alias(timelock). One call per deposit. Value 0.
@@ -37,7 +37,7 @@ import { readLaunch, type MainnetLaunch } from "../v2/launch.ts";
 export type Chain = "ethereum" | "arbitrum" | "base" | "polygon";
 export const CHAINS: readonly Chain[] = ["ethereum", "arbitrum", "base", "polygon"];
 
-/** Bridge contracts on Ethereum mainnet and Polygon (read on-chain 2026-12-15, MULTICHAIN_RESEARCH §1.3). */
+/** Bridge contracts on Ethereum mainnet and Polygon (read on-chain 2026-12-15). */
 export const BRIDGE = {
     arbitrumInbox: "0x4Dbd4fc535Ac27206064B68FfCf827b0A60BAB3f",
     arbitrumBridge: "0x8315177aB297bA92A06054cE80a67Ed4DBd7ed3a",
@@ -48,9 +48,9 @@ export const BRIDGE = {
 } as const satisfies Record<string, Address>;
 
 /**
- * The same bridges' contracts on Sepolia, for the testnet rehearsal only (v2-plan step 8): Arbitrum Sepolia's Inbox and
+ * The same bridges' contracts on Sepolia, for testnet proposals only: Arbitrum Sepolia's Inbox and
  * Base Sepolia's OptimismPortal (read on Sepolia 2026-12-16: `Inbox.bridge()` = 0x38f9…33a9, portal `version()` 6.0.0).
- * No Polygon (Amoy) entry: the rehearsal covers Arbitrum and Base only.
+ * No Polygon (Amoy) entry: the testnet stacks cover Arbitrum and Base only.
  */
 export const SEPOLIA_BRIDGE = {
     arbitrumInbox: "0xaAe29B0366299461418F5324a79Afc425BE5ae21",
@@ -69,9 +69,9 @@ export function l1ToL2Alias(l1: Address): Address {
 }
 
 /**
- * Defaults (§15.4). Arbitrum's gas price floor is 0.01 gwei; L1 base fee was 0.6 gwei on 2026-12-15. maxFeePerGas is
- * 500× the floor so a ticket redeems itself unless Arbitrum's gas price spikes that far (audit A-13: a ticket that
- * didn't can be kept alive by anyone and redeemed later); the excess is refunded to the alias.
+ * Defaults. Arbitrum's gas price floor is 0.01 gwei; L1 base fee was 0.6 gwei on 2026-12-15. maxFeePerGas is
+ * 500× the floor so a ticket redeems itself unless Arbitrum's gas price spikes that far (a ticket that didn't can
+ * be kept alive by anyone and redeemed later); the excess is refunded to the alias.
  */
 export const DEFAULTS = {
     arbitrumGasLimit: 300_000n,
@@ -83,14 +83,14 @@ export const DEFAULTS = {
 /**
  * Highest L2 gas per message. Base: OptimismPortal refuses a deposit above SystemConfig.resourceConfig()
  * .maxResourceLimit, 20,000,000 on Base (read 2026-12-16; re-read before a big Base action), and a refused deposit
- * reverts the whole `execute` (audit A-15). Arbitrum: its 32 M block gas limit, with margin.
+ * reverts the whole `execute`. Arbitrum: its 32 M block gas limit, with margin.
  */
 export const MAX_GAS_LIMIT = { arbitrum: 30_000_000n, base: 20_000_000n } as const;
 
 /**
  * Highest Base gas of all Base actions of one proposal together. OptimismPortal meters deposits per L1 block (every
  * deposit bought in that block counts against the same 20 M), and `execute` sends them all in one block, so the cap is
- * on the sum, not only per action (audit A-21).
+ * on the sum, not only per action.
  */
 export const MAX_BASE_GAS_PER_PROPOSAL = 20_000_000n;
 
@@ -109,9 +109,9 @@ export interface Action {
 }
 
 export interface ProposalInput {
-    /** "mainnet" (default): the new Zenland DAO's timelock (launch file) and the real bridges. "sepolia": a rehearsal. */
+    /** "mainnet" (default): the Zenland DAO's timelock (launch file) and the real bridges. "sepolia": a test DAO's. */
     network?: Network;
-    /** Required with network "sepolia" (the rehearsal's timelock). On mainnet optional, and then it must be the launch file's. */
+    /** Required with network "sepolia" (the test DAO's timelock). On mainnet optional, and then it must be the launch file's. */
     timelock?: string;
     title: string;
     summary?: string;
@@ -252,7 +252,7 @@ const RENOUNCE_OWNERSHIP = "715018a6"; // renounceOwnership()
 /**
  * Whether `needle` (hex, no 0x) appears in the calldata at any whole-byte offset. Not word by word: a call nested in a
  * `bytes` argument (`upgradeToAndCall(impl, data)`, a batch) starts 4 bytes into a word, so its arguments sit 4 bytes
- * off every outer word (audit A-14). A false hit needs 4+ random bytes to match: a refusal, never a wrong build.
+ * off every outer word. A false hit needs 4+ random bytes to match: a refusal, never a wrong build.
  */
 function containsBytes(data: Hex, needle: string): boolean {
     const hay = data.slice(2).toLowerCase();
@@ -264,13 +264,13 @@ function containsBytes(data: Hex, needle: string): boolean {
 }
 
 /**
- * Ownership mistakes that lose a chain's contracts for good (audit A-9, spec §15.4). Owners: Ethereum = the timelock,
+ * Ownership mistakes that lose a chain's contracts for good. Owners: Ethereum = the timelock,
  * Arbitrum and Base = its alias, Polygon = FxGovernanceReceiver. So:
- * - renounceOwnership() is refused on every chain (the factory refuses it too; FeeManager doesn't);
+ * - renounceOwnership() is refused on every chain (the v2 factory and FeeManagerV2 refuse it too; v1's FeeManager doesn't);
  * - on Arbitrum, Base and Polygon no argument may be the L1 timelock's address (nobody we know controls it there);
  * - on Ethereum and Polygon no argument may be the alias (it only exists as a sender on Arbitrum and Base);
  * - outside Polygon no argument may be the FxGovernanceReceiver (it only exists on Polygon), when it is given.
- * Searched in the whole calldata at every byte offset, raw `data` and calls nested in arguments included (A-14).
+ * Searched in the whole calldata at every byte offset, raw `data` and calls nested in arguments included.
  */
 function checkOwnershipMistakes(
     chain: Chain,
@@ -297,7 +297,7 @@ function checkOwnershipMistakes(
 
 /**
  * Every bridge contract the builder knows, on mainnet and Sepolia. An Ethereum action may not call one: a hand-built
- * ticket, deposit or Fx message runs on the L2 unchecked by the per-chain guards above (audit A-20). Cross-chain calls
+ * ticket, deposit or Fx message runs on the L2 unchecked by the per-chain guards above. Cross-chain calls
  * go through `chain: arbitrum | base | polygon`, which the builder wraps and checks.
  */
 const BRIDGE_ADDRESSES: ReadonlySet<Address> = new Set(
@@ -312,8 +312,8 @@ function gasLimitOf(a: Action, fallback: bigint, max: bigint, where: string): bi
 }
 
 /**
- * Builds the whole proposal (§15.4). Throws with a plain message on anything it refuses.
- * `launch`: the Z19 launch values; only `timelock` is used, and only on mainnet. Default: the launch file. Tests pass
+ * Builds the whole proposal. Throws with a plain message on anything it refuses.
+ * `launch`: the launch values; only `timelock` is used, and only on mainnet. Default: the launch file. Tests pass
  * the stand-ins (deploy/v2/mainnet-stand-ins.json) or a real timelock on a fork.
  */
 export function buildProposal(input: ProposalInput, launch: Pick<MainnetLaunch, "timelock"> = readLaunch()): Proposal {
@@ -327,7 +327,7 @@ export function buildProposal(input: ProposalInput, launch: Pick<MainnetLaunch, 
     let timelock: Address;
     let bridge: { arbitrumInbox: Address; baseOptimismPortal: Address; polygonFxRoot?: Address };
     if (network === "mainnet") {
-        if (!launch.timelock) fail("mainnet timelock not known yet: fill in the new Zenland DAO's timelock in deploy/v2/mainnet-launch.json (Z19)");
+        if (!launch.timelock) fail("mainnet timelock not known yet: fill in the Zenland DAO's timelock in deploy/v2/mainnet-launch.json");
         const launchTimelock = checkedAddress(launch.timelock, "launch timelock");
         if (input.timelock !== undefined && checkedAddress(input.timelock, "timelock") !== launchTimelock) {
             fail(`timelock: on mainnet it is always the Zenland DAO timelock of the launch file, ${launchTimelock}`);
@@ -407,7 +407,7 @@ export function buildProposal(input: ProposalInput, launch: Pick<MainnetLaunch, 
                 check:
                     `on Base after ~3 min, from ${alias}: ${call.text}. A failed deposit is not replayable: propose again. ` +
                     `If execute itself reverts in OptimismPortal, the proposal stays queued: run execute again with about 1.5 × the wallet's gas ` +
-                    `estimate (the portal burns gas for the L2 gas it buys; the plain estimate ran short in T3's rehearsal), in a later block ` +
+                    `estimate (the portal burns gas for the L2 gas it buys; the plain estimate can run short), in a later block ` +
                     `if other deposits in the same L1 block used up Base's per-block gas.`,
             });
         } else {
@@ -438,7 +438,7 @@ export function buildProposal(input: ProposalInput, launch: Pick<MainnetLaunch, 
             `but only until a newer DAO message runs on Polygon (then it must be proposed again).`;
     }
 
-    // On the Sepolia rehearsal the chains are named as they are (a reader of the test DAO's proposal sees no "ethereum").
+    // On Sepolia the chains are named as they are (a reader of the test DAO's proposal sees no "ethereum").
     const chainLabel = (c: Chain) => (network === "sepolia" ? { ethereum: "sepolia", arbitrum: "arbitrum sepolia", base: "base sepolia", polygon: "polygon" }[c] : c);
     const lines = messages.flatMap((m) => m.l2.calls.map((c) => `- ${chainLabel(m.chain)}: ${c.text}`));
     const description =

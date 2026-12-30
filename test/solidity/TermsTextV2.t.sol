@@ -15,15 +15,15 @@ import {MockERC20} from "../../contracts/mocks/MockERC20.sol";
 
 /**
  * @title TermsTextV2Test
- * @notice D21 (docs/v2-spec.md §3.6, §4.1; owner's W25): a market listing emits the terms text its termsHash commits
- *         to, so a market buyer (offers) or seller (open orders) can read what was agreed without a database (Z2).
+ * @notice A market listing emits the terms text its termsHash commits
+ *         to, so a market buyer (offers) or seller (open orders) can read what was agreed without a database.
  *         - publishOffer emits OfferTermsText(offerHash, text) right after OfferPublished, only for a non-empty text;
  *         - createOrder emits OrderTermsText(escrow, buyer, salt, agentAssignmentFeeBps, text) right after
  *           EscrowCreatedV2 for every open-market order, empty text too, and for a private order only when its text
- *           isn't empty (the buyer's locked text, whose key travels only in the buyer's link: spec D24); salt and fee
+ *           isn't empty (the buyer's locked text, whose key travels only in the buyer's link); salt and fee
  *           bps are what the terms document needs beyond EscrowCreatedV2;
  *         - at most MAX_TERMS_TEXT_LENGTH = 10,000 UTF-8 bytes (bytes, not characters);
- *         - never stored, and not checked against termsHash on-chain (readers rebuild the D16 document and drop a
+ *         - never stored, and not checked against termsHash on-chain (readers rebuild the terms document and drop a
  *           text that doesn't match, so a stranger's republish with another text changes nothing).
  */
 contract TermsTextV2Test is Test {
@@ -158,7 +158,7 @@ contract TermsTextV2Test is Test {
     }
 
     /// Not checked against termsHash on-chain: a stranger can republish with another text. Readers keep only a text
-    /// that rebuilds termsHash (D16), and the buyer still pays exactly the signed offer.
+    /// that rebuilds termsHash, and the buyer still pays exactly the signed offer.
     function test_publishOffer_wrongTextChangesNothingOnChain() public {
         EscrowTypesV2.Offer memory o = _offer();
         bytes memory sig = _sign(o);
@@ -173,7 +173,7 @@ contract TermsTextV2Test is Test {
         assertEq(usdc.balanceOf(escrow), AMOUNT);
     }
 
-    /// Gas is sponsored for everyone (W23); the cap keeps the worst listing bounded.
+    /// Apps may sponsor gas for their users; the cap keeps the worst listing bounded.
     function test_publishOffer_fullTextGas() public {
         EscrowTypesV2.Offer memory o = _offer();
         bytes memory sig = _sign(o);

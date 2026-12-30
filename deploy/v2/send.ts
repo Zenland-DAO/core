@@ -1,28 +1,29 @@
 #!/usr/bin/env node
 /**
- * @fileoverview The launch's broadcasting command (v2-plan step 12): sends the deployer's planned transactions on ONE
- * mainnet chain, then reads every value back. One chain at a time.
+ * @fileoverview The command that deploys a stack: sends the deployer's planned transactions on ONE chain, then reads
+ * every value back. One chain at a time.
  *
  *   npx hardhat build --build-profile production
  *   DEPLOYER_KEY_FILE=<key json outside every repo> node deploy/v2/send.ts <ethereum|arbitrum|base|polygon> [--max-gwei <n>]
  *   node deploy/v2/send.ts <chain> --dry-run --rpc http://127.0.0.1:<port>      (anvil fork: no key, impersonated)
- *   testnet launch (v2-plan T2): the same with <sepolia|arbitrumSepolia|baseSepolia> and the testnet deploy key's file
+ *   testnets: the same with <sepolia|arbitrumSepolia|baseSepolia> and the testnet deploy key's file
  *
  * What it does: reads the chain's live state, builds the plan (plan.ts), prints it with the deployer's balance and gas
  * price, asks the operator to type the chain's name, sends with execute.ts's guards, writes
- * deploy/deployments/<chain>-v2.json (real chain only), and runs check.ts. A run that stops half-way is resumed by
+ * <chain>-v2.json under deploy/deployments/ (real chain only), and runs check.ts. A run that stops half-way is resumed by
  * running the same command again: the plan is rebuilt from the live nonce and what already exists.
  *
  * Rules this file encodes:
- * - The key file must hold the chain's profile's deployer key (mainnet: MAINNET.deployer from mainnet-launch.json, the
- *   new key of W35, Z19; testnet launch: TESTNET_DEPLOYER). Any other key is refused before any read, so the testnet key can't sign for a mainnet chain.
+ * - The key file must hold the chain's profile's deployer key (mainnet: MAINNET.deployer from mainnet-launch.json;
+ *   testnets: TESTNET_DEPLOYER or the launch test's). Any other key is refused before any read, so a testnet key can't
+ *   sign for a mainnet chain.
  * - `--dry-run` only talks to a local node (127.0.0.1 / localhost) that answers `anvil_impersonateAccount`, so it can
  *   never reach a real chain; it gives the impersonated deployer 10 ETH there (the real balance is printed first).
  * - The node's chain id must be the chain's (no "Ethereum plan on Base").
- * - `--max-gwei`: refuses to start while the gas price is above it (Ethereum: the launch runbook says which).
+ * - `--max-gwei`: refuses to start while the gas price is above it.
  * - Nothing is sent without typing the chain's name, except in `--dry-run`.
- * - execute.ts refuses: a deployer with code (EIP-7702), a stale nonce, anything but the proxy at nonce ≥ 33 on a new
- *   chain, a transaction that would revert, creating where code already is.
+ * - execute.ts refuses: a deployer with code (EIP-7702), a stale nonce, anything but the proxy at or after the proxy nonce
+ *   on a new chain, a transaction that would revert, creating where code already is.
  */
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -89,7 +90,7 @@ export function deploymentRecord(chain: ChainConfig, plan: Plan, sent: { nonce: 
         ...(plan.addresses.registryV2 ? { agentRegistryV2: plan.addresses.registryV2 } : {}),
         tokens: chain.tokens.map((t) => ({ symbol: t.symbol, address: t.address, decimals: t.decimals })),
         sellerAcceptTime: chain.sellerAcceptTime.toString(),
-        // SDK start blocks (sdk/src/v2/chains.ts): the proxy's block on a fresh chain (Ethereum too since Z19), the
+        // SDK start blocks (sdk/src/v2/chains.ts): the proxy's block on a fresh chain, the
         // registry's wherever one is deployed (Ethereum). fill-deployments.ts refuses a record without them.
         factoryStartBlock: chain.mode === "fresh" ? (blockOf((t) => t.kind === "proxy") ?? previous?.factoryStartBlock) : previous?.factoryStartBlock,
         ...(plan.addresses.registryV2 ? { agentRegistryV2StartBlock: blockOf((t) => t.label.startsWith("AgentRegistryV2")) ?? previous?.agentRegistryV2StartBlock } : {}),

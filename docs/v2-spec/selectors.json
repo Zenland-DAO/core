@@ -1,5 +1,5 @@
 {
-  "_comment": "Frozen selector list for Zenland v2 (docs/v2-spec.md §8). NYKNYC's ZenlandPolicy decides by these selectors; changing any of them means a policy redeploy and a new session for every NYKNYC user (R9). Step 2 adds a test that compiles the contracts and compares their selectors with this file. mode: silent = a NYKNYC session may call it without a prompt; approver = needs the passkey (Face ID); none = not callable by NYKNYC wallets at all.",
+  "_comment": "Function selectors of Zenland v2 that wallets and integrations rely on (docs/v2-spec.md, Frozen selectors). They don't change; a test compares this file with the compiled contracts. mode is a suggestion for wallets with session keys: silent = can't send the user's money to someone else; approver = pays or decides who is paid, so ask the user; none = for EOAs only.",
   "escrow": [
     { "selector": "0x2852b71c", "signature": "accept()", "versions": [1, 2], "mode": "silent" },
     { "selector": "0xab040107", "signature": "decline()", "versions": [1, 2], "mode": "silent" },

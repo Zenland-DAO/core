@@ -1,5 +1,5 @@
 /**
- * @fileoverview Reads what step 2c has already put on a chain (read-only). plan.ts plans only what is missing, so a
+ * @fileoverview Reads what the deployer has already put on a chain (read-only). plan.ts plans only what is missing, so a
  * run that stopped half-way resumes from the deployer's live nonce with no state file.
  *
  * How things are found:
@@ -8,7 +8,7 @@
  *   deployer's CREATE address at every nonce from `scanFromNonce` up to its live nonce; a contract counts only if its
  *   code is this release's runtime AND its constructor values are the expected ones (read through getters).
  * - The factory proxy: the profile's `factoryProxy`; its implementation from the ERC-1967 slot.
- * Deployer, timelock and Ethereum's kept contracts come from `chain.profile` (mainnet or the testnet launch).
+ * Deployer, timelock and Ethereum's kept contracts come from `chain.profile` (mainnet or a testnet launch).
  */
 
 import { getAddress, keccak256, parseAbi, type Address, type Hex, type PublicClient } from "viem";

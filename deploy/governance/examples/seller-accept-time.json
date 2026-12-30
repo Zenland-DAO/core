@@ -1,6 +1,6 @@
 {
   "title": "Example (not a real proposal): seller accept time 2 days on Arbitrum and Base",
-  "summary": "Shows the input format of deploy/governance/build-proposal.ts (docs/v2-spec.md §15.4). The factory has the same address on every chain. Polygon actions also need \"polygonReceiver\" (the FxGovernanceReceiver address, known once Polygon is deployed).",
+  "summary": "Shows the input format of deploy/governance/build-proposal.ts (see docs/v2-spec.md). The factory has the same address on every chain. Polygon actions also need \"polygonReceiver\" (the FxGovernanceReceiver address, known once Polygon is deployed).",
   "actions": [
     { "chain": "arbitrum", "target": "0xF6b204a9C178e1B1f4F8CA474c4942b657AEFc3F", "signature": "setSellerAcceptTime(uint256)", "args": ["172800"] },
     { "chain": "base", "target": "0xF6b204a9C178e1B1f4F8CA474c4942b657AEFc3F", "signature": "setSellerAcceptTime(uint256)", "args": ["172800"] }

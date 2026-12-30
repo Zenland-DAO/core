@@ -15,54 +15,50 @@ compromised bridge, because escrows never call the factory back.
 
 ## What was checked
 
-| Pass | What | How |
-|---|---|---|
-| AU1 | Signatures: EIP-712 offers, smart-wallet (ERC-1271/6492) and passkey wallets, replay across chains and versions | unit tests, a real Kernel 3.3 wallet on a Base fork |
-| AU2 | Addresses and front-running: predicted escrow addresses, one offer = one escrow, listing spam | fuzzed address tests, SDK tests |
-| AU3 | Money: fees, rounding, refunds, permits, USDT and USDC quirks | an invariant run (random deals, an independent money ledger, 3 planted bugs all caught); real USDC/USDT on forks of all 4 chains |
-| AU4 | Every escrow state and deadline, to the second | a model written from the spec compared with the code over 6 000 + 200 000 random steps: no difference |
-| AU5 | Upgrade and storage: upgrading the v1 factory (the plan before AU14's change), rollback, storage slots, bytecode rebuilt from a clean copy | Ethereum fork of the real factory and timelock |
-| AU6 | The new agent registry: stakes, leaving, slashing, freezing | unit and fuzz tests |
-| AU7 | Governance on Arbitrum, Base and Polygon through their bridges | forks of all 4 chains, real timelock, real bridge events |
-| AU8 | The SDK and zen.land: what the buyer sees = what the contract does; privacy of offer links | SDK tests against the contracts, browser probe of error monitoring and analytics |
-| AU9 | Every fix read cold, all review tests re-run, one last whole-system read (twice) | — |
-| AU11 | zen.land's open market: which listings show, the hide list, reports, the listing cap, expired listings | unit tests of the market rules |
-| AU12 | Listing texts on-chain: can a wrong text show, can a listing be blocked, size | SDK tests against the contracts on a local chain |
-| AU13 | The open-market fixes read cold, all review tests re-run | — |
-| AU14 | Late contract changes: private offers saved on-chain for short links; the factory made fresh-only (a new factory on every chain, no path from v1) with a new fee manager | unit tests on a fresh stack and on an old-layout proxy upgraded to the new code; all review tests re-run |
-| AU15 | The fix for AU14's finding read cold: only the seller can save a private offer on-chain, with no way around it (named buyer, on-chain approval, smart-wallet seller); listings stay open to anyone | a new review test; all review tests re-run |
+| Area | How |
+|---|---|
+| Signatures: EIP-712 offers, smart wallets (ERC-1271, ERC-6492) and passkeys, replay across chains and versions | unit tests; a real Kernel 3.3 wallet on a Base fork |
+| Addresses and front-running: predicted escrow addresses, one offer = one escrow, listing spam | fuzzed address tests, SDK tests |
+| Money: fees, rounding, refunds, permits, USDT and USDC quirks | random deals against an independent money ledger (3 planted bugs, all caught); real USDC and USDT on forks of all 4 chains |
+| Every escrow state and deadline, to the second | a model written from the spec, compared with the code over more than 200,000 random steps: no difference |
+| Upgrades and storage: storage slots, rollback, bytecode rebuilt from a clean copy | an Ethereum fork of the v1 factory and its timelock |
+| The agent registry: stakes, leaving, slashing, freezing | unit and fuzz tests |
+| Governance on Arbitrum, Base and Polygon through their bridges | forks of all 4 chains with a real timelock and real bridge events |
+| The SDK and zen.land: what the buyer sees is what the contract does; privacy of offer links | SDK tests against the contracts; a browser check of error monitoring and analytics |
+| The open market: which listings show, reports, limits, texts that are wrong or too long | unit tests; SDK tests against the contracts on a local chain |
+| Later changes: private offers saved on-chain for short links; a factory that is always made new, with a new fee manager | unit tests on a new stack and on a test proxy with the old storage; all earlier tests again |
+| Every fix, read again in a separate pass | all review tests again after each round |
 
-After these passes one more change went into the factory: a private order may carry its (encrypted) terms text, as private
-offers already could. It only adds an event and moves no money. The session that wrote it checked it; it had no separate pass.
+After these passes one more change went into the factory: a private order may carry its encrypted terms text, as private
+offers already could. It only adds an event and moves no money. The session that wrote it checked it; it had no
+separate pass.
 
-About 160 review tests were written along the way; every rule that guards money also has a test in this repository.
+About 160 review tests were written along the way. Every rule that guards money also has a test in this repository.
 
 ## The medium findings
 
-Fixes in the SDK and the app ship with SDK 1.0 and the v2 version of zen.land.
+Seven are fixed. Fixes in the SDK and the app ship with SDK 1.0 and the v2 version of zen.land.
 
-- **A-3** Listings could carry huge signatures, bloating every visitor's download. Signatures are capped at 8 KB in
-  the contract and the SDK.
-- **A-10** An agent could ask to leave, rule late and take its stake out before the DAO could act. The deal page
-  shows a leaving, withdrawn or frozen agent; the spec says plainly what the 30-day wait covers.
-- **A-13** A failed cross-chain governance message could run after a newer one and undo it. The Polygon receiver
-  refuses stale retries; Arbitrum gets an operating rule (check every message after execution).
-- **A-16** Anyone could make an offer look withdrawn in the app. The SDK counts only the seller's own approve or
-  withdraw.
-- **A-18** Offer and deal links (amount, title, parties) could reach error monitoring. Links are taken out of the
-  address bar first and cut from error reports.
-- **A-19** The Pay page called a leaving or frozen agent "Registered". It now warns and asks for a tick before Pay.
-- **A-27** Whoever held a seller's offer link before the seller listed it could publish wrong listing texts first,
-  and the app then never showed that listing. The SDK keeps only the text that matches the signed hash.
+1. **Huge signatures in listings** would have bloated every visitor's download. Signatures are now capped at 8 KB in the
+   contract and the SDK.
+2. **An agent could ask to leave, decide late and take its stake out** before the DAO could act. The deal page shows an
+   agent who is leaving, has left or is frozen, and the spec says exactly what the 30-day wait covers.
+3. **A failed governance message could run after a newer one** and undo it. The Polygon receiver refuses old retries;
+   on Arbitrum every message must be checked after a proposal runs.
+4. **Anyone could make an offer look withdrawn in the app.** The SDK now counts only the seller's own approval or
+   withdrawal.
+5. **Offer and deal links could reach error monitoring** with the amount, title and parties. Links are now taken out of
+   the address bar first and cut from error reports.
+6. **The payment page called a leaving or frozen agent "Registered".** It now warns and asks the buyer to confirm.
+7. **A wrong text could hide a listing:** whoever had a seller's offer link before it was listed could publish a wrong
+   text first. The SDK keeps only the text that matches the signed hash.
 
-The eighth medium finding is a design limit, described under "Known limits": one agent address on every chain.
+The eighth is a design limit, listed below: one agent address on every chain.
 
-The 20 low findings were edge cases with no direct loss: limits on DAO-set times, a few wrong messages in the app,
-mistakes the proposal builder now refuses (giving away the factory on an L2, gas above Base's limit), the SDK judging a
-signature differently from the contract, and three from the open market (banned words in a listing's text, a hidden
-address applying to orders, one deal in an unknown token hiding an agent's other listings). The last one: whoever held
-a private offer's link could save it on-chain, making public a deal meant to stay private; one check in the factory
-now lets only the seller do that.
+The 20 low findings were edge cases without a direct loss: limits on times the DAO can set, a few wrong messages in the
+app, mistakes the proposal builder now refuses (such as giving the factory away on another chain), and differences
+between the SDK and the contracts in judging a signature. Others concerned the open market and private offers: whoever
+held a private offer's link could make it public on-chain, and now only the seller can.
 
 ## Known limits (by design)
 

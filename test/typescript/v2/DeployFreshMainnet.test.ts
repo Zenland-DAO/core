@@ -1,5 +1,5 @@
 /**
- * @fileoverview The fresh mainnet stack's planner (v2-plan F2, decisions Z19, Z21): a new deploy key, a new DAO's
+ * @fileoverview The fresh mainnet stack's planner: a deploy key at nonce 0, the DAO's
  * timelock, FeeManagerV2 everywhere, AgentRegistryV2 on Ethereum, the proxy at MAINNET_PROXY_NONCE on all 4 chains.
  * Synthetic chain states, no network. The forks: DeployV2Fork.test.ts (ZENLAND_FORK=1) and `deploy/v2/dry-run.ts`.
  *
@@ -7,8 +7,8 @@
  * - Nothing is planned or sent while a launch value is missing (mainnet-launch.json), and the old v1 profile is retired.
  * - Every chain: same CreateX addresses, the proxy exactly at the profile's proxy nonce = the profile's factoryProxy,
  *   owner/treasury = timelock (Ethereum) / its alias (Arbitrum, Base) / the Fx receiver (Polygon), FeeManagerV2 code.
- * - Ethereum: AgentRegistryV2(new timelock, new DAO token, the fresh FeeManagerV2), its launch values as DAO actions.
- * - "upgrade" (testnet stacks only now): version 2 is registered by what it is, not by `_initialized` (AU14-N1).
+ * - Ethereum: AgentRegistryV2(DAO timelock, DAO token, the fresh FeeManagerV2), its launch values as DAO actions.
+ * - "upgrade" (testnet stacks only now): version 2 is registered by what it is, not by `_initialized`.
  * - The executor refuses a fresh plan that doesn't say its proxy nonce.
  */
 
@@ -51,15 +51,15 @@ function deployArgs(plan: Plan, nonce: number, name: "FeeManagerV2" | "AgentRegi
     return decodeDeployData({ abi: release[name].abi, bytecode: release[name].bytecode, data: tx.data }).args as Address[];
 }
 
-describe("fresh mainnet stack: launch values (Z19)", () => {
-    it("the committed launch file holds the W35 key and the Zenland DAO made with DAOLand on 2026-12-30", () => {
+describe("fresh mainnet stack: launch values", () => {
+    it("the committed launch file holds the mainnet deployer and the Zenland DAO's addresses", () => {
         const p = CHAINS.ethereum.profile;
         assert.equal(p.missing, undefined);
         assert.equal(p.deployer, "0xfAD43DAe3D70C45872aD32CF5EF7F39f9Ee44e52");
         assert.equal(p.timelock, "0x9f1B5742e1B21747015B9d022C1A62ab287E9a66");
         assert.equal(p.governor, "0x773FDee50C28B189Aa29734a83627fE498d75Cd9");
         assert.equal(p.daoToken, "0xF74FD4A1556710384E4b6DBC6b355e9D82457877");
-        assert.notEqual(getAddress(p.deployer), getAddress(V1_MAINNET.deployer), "Z19: not the v1 deployer");
+        assert.notEqual(getAddress(p.deployer), getAddress(V1_MAINNET.deployer), "not the v1 deployer");
     });
 
     it("nothing is planned while the DAO is missing from the launch file", () => {
@@ -71,7 +71,7 @@ describe("fresh mainnet stack: launch values (Z19)", () => {
     });
 
     it("the v1 profile is a retired record (the live factory is never upgraded)", () => {
-        assert.match(V1_MAINNET.retired ?? "", /Z19/);
+        assert.match(V1_MAINNET.retired ?? "", /never upgraded/);
         for (const c of Object.values(V1_CHAINS)) assert.equal(c.profile, V1_MAINNET);
         assert.equal(V1_CHAINS.ethereum.mode, "upgrade");
     });
@@ -82,7 +82,7 @@ describe("fresh mainnet stack: launch values (Z19)", () => {
         assert.equal(profile.factoryProxy, create(MAINNET_PROXY_NONCE));
         assert.equal(profile.timelockAlias, l1ToL2Alias(profile.timelock));
         assert.equal(profile.feeManager, "FeeManagerV2");
-        assert.notEqual(getAddress(profile.deployer), getAddress(V1_MAINNET.deployer), "Z19: not the v1 deployer");
+        assert.notEqual(getAddress(profile.deployer), getAddress(V1_MAINNET.deployer), "not the v1 deployer");
         for (const c of Object.values(chains)) {
             assert.equal(c.mode, "fresh");
             assert.equal(c.scanFromNonce, 0);
@@ -94,7 +94,7 @@ describe("fresh mainnet stack: launch values (Z19)", () => {
         assert.equal(chains.polygon.owner, "fx-receiver");
         assert.equal(chains.ethereum.agentRegistry, true);
         assert.ok(!chains.arbitrum.agentRegistry && !chains.base.agentRegistry && !chains.polygon.agentRegistry);
-        // Same tokens and accept times as decided (Z10, Z13).
+        // Same tokens and accept times as V1_CHAINS.
         for (const n of ["ethereum", "arbitrum", "base", "polygon"] as const) {
             assert.deepEqual(chains[n].tokens, V1_CHAINS[n].tokens);
             assert.equal(chains[n].sellerAcceptTime, V1_CHAINS[n].sellerAcceptTime);
@@ -116,7 +116,7 @@ describe("fresh mainnet stack: plans from nonce 0", () => {
         assert.deepEqual(deployArgs(plan, 2, "FeeManagerV2"), [profile.deployer, profile.timelock]);
         assert.equal(plan.addresses.feeManager, create(2));
 
-        // AgentRegistryV2(new timelock, new DAO token, the fresh FeeManagerV2), not the v1 stack's.
+        // AgentRegistryV2(DAO timelock, DAO token, the fresh FeeManagerV2), not the v1 stack's.
         assert.equal(plan.txs[7].label, "AgentRegistryV2(timelock, DAO token, FeeManager)");
         assert.deepEqual(deployArgs(plan, 7, "AgentRegistryV2"), [profile.timelock, launch.daoToken, create(2)]);
         assert.equal(plan.addresses.registryV2, create(7));
@@ -130,13 +130,13 @@ describe("fresh mainnet stack: plans from nonce 0", () => {
         assert.equal(call.functionName, "initializeFresh");
         assert.deepEqual(call.args, [create(2), profile.timelock, release.escrowV2, 3600n]);
 
-        // Then the new DAO: the registry's launch minimum ($10) and the optional label; no upgrade.
+        // Then the DAO: the registry's launch minimum ($10) and the optional label; no upgrade.
         const sigs = plan.daoActions.map((a) => `${a.target}.${a.signature}`);
         assert.deepEqual(sigs, [`${profile.factoryProxy}.setImplementationSemver(uint256,string)`, `${create(7)}.setMinStablecoinStake(uint256)`]);
         assert.equal(plan.daoActions[1].args[0], 10n * 10n ** 18n);
     });
 
-    it("Polygon: the receiver (FxChild, new timelock) first; it owns and is the treasury", () => {
+    it("Polygon: the receiver (FxChild, DAO timelock) first; it owns and is the treasury", () => {
         const plan = buildPlan(empty(chains.polygon), chains.polygon, release);
         assert.equal(plan.txs.length, MAINNET_PROXY_NONCE + 1);
         assert.deepEqual(deployArgs(plan, 2, "FxGovernanceReceiver"), [chains.polygon.fxChild, profile.timelock]);
@@ -146,7 +146,7 @@ describe("fresh mainnet stack: plans from nonce 0", () => {
         assert.equal(plan.txs.at(-1)!.creates, profile.factoryProxy);
     });
 
-    it("Arbitrum and Base: owner the new timelock's alias; the same proxy address", () => {
+    it("Arbitrum and Base: owner the DAO timelock's alias; the same proxy address", () => {
         for (const c of [chains.arbitrum, chains.base]) {
             const plan = buildPlan(empty(c), c, release);
             assert.equal(plan.txs.at(-1)!.nonce, MAINNET_PROXY_NONCE);
@@ -162,7 +162,7 @@ describe("fresh mainnet stack: plans from nonce 0", () => {
         assert.throws(() => buildPlan(empty(chains.base, { nonce: MAINNET_PROXY_NONCE + 1 }), chains.base, release), /address is lost/);
     });
 
-    it("Ethereum's record carries both SDK start blocks: the proxy's and the registry's (sdk fill-deployments.ts, F4)", () => {
+    it("Ethereum's record carries both SDK start blocks: the proxy's and the registry's (the SDK reads events from them)", () => {
         const plan = buildPlan(empty(chains.ethereum), chains.ethereum, release);
         const rows = plan.txs.map((t, i) => ({ nonce: t.nonce, kind: t.kind, label: t.label, hash: "0x03" as Hex, block: 900n + BigInt(i) }));
         const first = deploymentRecord(chains.ethereum, plan, rows.slice(0, 8)); // stopped right after the registry
@@ -183,7 +183,7 @@ describe("fresh mainnet stack: plans from nonce 0", () => {
     });
 });
 
-describe("upgrade path (testnet stacks only since Z19): version 2 by what it is (AU14-N1)", () => {
+describe("upgrade path (testnet stacks only): version 2 by what it is", () => {
     const chain = TESTNET_CHAINS.sepolia;
     const rel = loadRelease({ requireProduction: false, deployer: chain.profile.deployer });
     const done = (version2: Address | undefined, initialized: bigint): ChainState => ({

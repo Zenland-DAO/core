@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @fileoverview A fresh Zenland v2 stack on a testnet, sent by a test-only key (v2-plan step 8, owner OK 2026-12-16).
+ * @fileoverview A fresh Zenland v2 stack on a testnet, sent and owned by a test-only key, for tests that need admin rights.
  *
  *   npx hardhat build --build-profile production
  *   node deploy/v2/testnet.ts plan  [sepolia]                       read-only: what the test key would send
@@ -20,11 +20,11 @@
  * - Unlike mainnet, the test key owns the factory, FeeManager and AgentRegistryV2 and is the fee treasury, so tests can
  *   slash, freeze and change settings without a DAO. Tokens: Circle's Sepolia USDC, plus a test USDC and a test DAO
  *   token that anyone can mint (MockERC20, MockDAOToken), so agents can stake without faucets.
- * - Seller accept time 1 hour, as Ethereum (Z13): Sepolia stands in for Ethereum.
+ * - Seller accept time 1 hour, as Ethereum: Sepolia stands in for Ethereum.
  * - Arbitrum Sepolia and Base Sepolia stand in for Arbitrum and Base, for the cross-chain rehearsal (rehearsal.ts):
  *   owned as mainnet's L2s are (deploy/v2/config.ts), by an L2 alias, here the alias of the rehearsal timelock the test
  *   key controls on Sepolia (deploy/deployments/sepolia-rehearsal.json, so that file comes first). FeeManager treasury
- *   = the alias; seller accept time 7 days (Z13); no AgentRegistryV2 or tZEN (the registry is Ethereum's only); tUSDC
+ *   = the alias; seller accept time 7 days; no AgentRegistryV2 or tZEN (the registry is Ethereum's only); tUSDC
  *   is deployed but only the rehearsal proposal whitelists it, and the proposal also sets the semver label.
  */
 
@@ -54,7 +54,7 @@ import { IMPLEMENTATION_SLOT, INITIALIZABLE_SLOT } from "./state.ts";
 
 const CORE = fileURLToPath(new URL("../../", import.meta.url));
 
-/** The test-only key (made 2026-12-16 for step 8). Never used on a mainnet chain. */
+/** The test-only key (made 2026-12-16). Never used on a mainnet chain. */
 export const TEST_DEPLOYER: Address = "0x7BC77B30E6cDa186F5b33Ca59c7C012eBFFB025c";
 const MAINNET_CHAIN_IDS = new Set([1, 42161, 8453, 137]);
 
@@ -76,7 +76,7 @@ export const TESTNETS: Record<string, TestnetConfig> = {
         chainId: 11155111,
         rpc: process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com",
         explorer: "https://sepolia.etherscan.io",
-        // Circle's Sepolia USDC (faucet.circle.com), the token NYKNYC's tests use.
+        // Circle's Sepolia USDC (faucet.circle.com).
         tokens: [{ symbol: "USDC", address: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238", decimals: 6, minimum: 1_000_000n, feeBps: 100n, minFee: 500_000n, maxFee: 50_000_000n }],
         sellerAcceptTime: 3600n,
         role: "ethereum",
@@ -298,11 +298,11 @@ export async function checkTestnet(client: PublicClient, stack: TestnetStack, re
     const ownerName = stack.owner === stack.deployer ? "test key" : "rehearsal alias";
     expect(`factory owner() = ${ownerName}`, await read(f, "owner"), stack.owner);
     expect("factory feeManager()", await read(f, "feeManager"), stack.feeManager);
-    expect("factory slot 3 empty (v1 agentRegistry, gone since D23)", BigInt((await client.getStorageAt({ address: f, slot: numberToHex(3n, { size: 32 }) })) ?? 0), 0n);
+    expect("factory slot 3 empty (v1 agentRegistry, unused in v2)", BigInt((await client.getStorageAt({ address: f, slot: numberToHex(3n, { size: 32 }) })) ?? 0), 0n);
     expect(`factory escrowImplementations(${V2_VERSION})`, await read(f, "escrowImplementations", [V2_VERSION]), stack.escrowV2);
     expect("factory escrowImplementations(1) (no v1)", await read(f, "escrowImplementations", [1n]), "0x0000000000000000000000000000000000000000");
     expect("factory latestVersion()", await read(f, "latestVersion"), V2_VERSION);
-    expect("factory slot 2 empty (v1 defaultVersion, gone since D23)", BigInt((await client.getStorageAt({ address: f, slot: numberToHex(2n, { size: 32 }) })) ?? 0), 0n);
+    expect("factory slot 2 empty (v1 defaultVersion, unused in v2)", BigInt((await client.getStorageAt({ address: f, slot: numberToHex(2n, { size: 32 }) })) ?? 0), 0n);
     expect(`factory implementationSemver(2)${stack.semver ? "" : " (empty until the rehearsal proposal)"}`, await read(f, "implementationSemver", [V2_VERSION]), stack.semver);
     expect("factory sellerAcceptTime()", await read(f, "sellerAcceptTime"), stack.sellerAcceptTime);
     expect("factory agentResponseTime()", await read(f, "agentResponseTime"), AGENT_RESPONSE_TIME);

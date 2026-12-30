@@ -1,20 +1,16 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Sends the step-9 proposal's governor calls (v2-plan steps 9 and 12): propose and vote from the
- * deployer (it holds the ZEN), queue and execute from the deployer too (anyone may). Only with the owner's OK.
- * With `--chain sepolia`, the test DAO's copy of it (v2-plan T3, Z17): the run proposes and votes from test DAO 2's
- * voting key (config.ts TEST_VOTER), and queues and executes from the test key (T3's row allows the run's testnet
- * transactions).
+ * @fileoverview Sends a DAO proposal's governor calls: propose, vote, queue, execute. On the testnets the profile's proposer
+ * key (config.ts `Profile.proposer`) proposes and votes, and the test key queues and executes (anyone may). On mainnet
+ * all four would come from the profile's deployer.
  *
- *   node deploy/v2/proposal.ts --zip <n> [--chain sepolia]   writes deploy/v2/out/step9-proposal[.sepolia].json (read-only)
- *   node deploy/v2/govern.ts state [--chain sepolia]         read-only: the proposal's state and its next time
- *   DEPLOYER_KEY_FILE=<key file> node deploy/v2/govern.ts <propose|vote|queue|execute>
+ *   node deploy/v2/proposal.ts --zip <n> --chain sepolia     writes deploy/v2/out/upgrade-proposal.sepolia.json (read-only)
+ *   node deploy/v2/govern.ts state --chain sepolia           read-only: the proposal's state and its next time
  *   TESTNET_VOTER_KEY_FILE=<voting key file> node deploy/v2/govern.ts <propose|vote> --chain sepolia
  *   TESTNET_KEY_FILE=<test key file> node deploy/v2/govern.ts <queue|execute> --chain sepolia
- *   node deploy/v2/govern.ts <command> [--chain sepolia] --dry-run --rpc http://127.0.0.1:<port>   (anvil fork, no key)
- *   node deploy/v2/govern.ts <command> --chain sepolia --file deploy/v2/out/t7b-proposal.sepolia.json   (T7b's vote, t7b.ts)
- *   node deploy/v2/govern.ts <command> --chain sepoliaF3 --file deploy/v2/out/f3-proposal.sepolia.json  (F3's L7 vote, f3.ts;
- *        propose and vote from TESTNET_VOTER_KEY_FILE = the F3 creator's key, config.ts F3_CREATOR)
+ *   node deploy/v2/govern.ts <command> --chain sepolia --dry-run --rpc http://127.0.0.1:<port>   (anvil fork, no key)
+ *   node deploy/v2/govern.ts <command> --chain sepoliaLaunchTest --file deploy/v2/out/launch-test-proposal.sepolia.json
+ *        (the launch test's proposal, made by launch-test.ts; TESTNET_VOTER_KEY_FILE = config.ts LAUNCH_TEST_CREATOR's key)
  *
  * Rules this file encodes:
  * - The file's calls go only to the profile's governor (config.ts), on the chain's id, and only if the governor's own
@@ -23,7 +19,7 @@
  * - Each call only in its state: propose when the proposal doesn't exist; vote when Active and not voted yet; queue
  *   when Succeeded; execute when Queued and its time has come. Every call is simulated (eth_call) before it is sent.
  * - Mainnet: the key must be the deployer's (send.ts `loadDeployerAccount`). Testnet: propose and vote only from the
- *   profile's proposer key (TEST_VOTER), queue and execute only from the test key, only on a testnet chain id.
+ *   profile's proposer key, queue and execute only from the test key, only on a testnet chain id.
  *   `--dry-run` only on a local anvil (it impersonates the sender).
  * - Nothing is sent without typing the command's name, except in `--dry-run`.
  */
@@ -84,7 +80,7 @@ export function readProposalFile(path = fileURLToPath(proposalPaths("ethereum").
 
 /**
  * Who sends a command and the env var naming its key file: mainnet = the deployer for all four; testnet = the
- * profile's proposer (TEST_VOTER, the run's key since Z17) for propose and vote, the test key for queue and execute.
+ * profile's proposer for propose and vote, the test key for queue and execute.
  */
 export function senderFor(chain: ChainConfig, cmd: Command): { from: Address; keyEnv: string } {
     if (chain.profile.name === "mainnet") return { from: chain.profile.deployer, keyEnv: "DEPLOYER_KEY_FILE" };
@@ -130,7 +126,7 @@ function parseArgs(argv: string[]) {
     if (dryRun) args.splice(j, 1);
     const [cmd] = args;
     if (!cmd || !["state", "propose", "vote", "queue", "execute"].includes(cmd) || args.length > 1) {
-        throw new SendRefused("usage: govern.ts <state|propose|vote|queue|execute> [--chain ethereum|sepolia|sepoliaF3] [--file <proposal json>] [--dry-run --rpc <anvil url>]");
+        throw new SendRefused("usage: govern.ts <state|propose|vote|queue|execute> [--chain ethereum|sepolia|sepoliaLaunchTest] [--file <proposal json>] [--dry-run --rpc <anvil url>]");
     }
     return { cmd: cmd as Command | "state", rpc, dryRun, chainName, file };
 }
@@ -138,8 +134,8 @@ function parseArgs(argv: string[]) {
 async function main() {
     const { cmd, rpc: rpcFlag, dryRun, chainName, file } = parseArgs(process.argv.slice(2));
     const chain = chainByName(chainName);
-    // The Ethereum-side chain has the governor: the upgrade path's (ethereum, sepolia) or a fresh stack's (sepoliaF3, F3).
-    if (chain.mode !== "upgrade" && !chain.agentRegistry) throw new SendRefused(`${chain.name} has no governor of its own (ethereum, sepolia or sepoliaF3)`);
+    // The Ethereum-side chain has the governor: the upgrade path's (ethereum, sepolia) or a fresh stack's (sepoliaLaunchTest).
+    if (chain.mode !== "upgrade" && !chain.agentRegistry) throw new SendRefused(`${chain.name} has no governor of its own (ethereum, sepolia or sepoliaLaunchTest)`);
     GOVERNOR = chain.profile.governor;
     const proposer = chain.profile.proposer;
     let rpc = chain.rpc;
@@ -149,7 +145,7 @@ async function main() {
         rpc = rpcFlag;
     }
 
-    // --file: another proposal of the same governor (T7b's: deploy/v2/out/t7b-proposal.sepolia.json, made by t7b.ts).
+    // --file: another proposal of the same governor, for example launch-test.ts's.
     const p = readProposalFile(file ?? fileURLToPath(proposalPaths(chain.name).json));
     const client = createPublicClient({ transport: http(rpc) }) as PublicClient;
     const chainId = await client.getChainId();
@@ -211,7 +207,7 @@ async function main() {
         transport: http(rpc),
     });
     // A wallet's own estimate is too low for an execute that sends a Base deposit: OptimismPortal burns gas for the
-    // L2 gas it buys, so the estimate's last few % run out inside it (seen on the T3 fork rehearsal: out of gas at
+    // L2 gas it buys, so the estimate's last few % run out inside it (seen on a fork rehearsal: out of gas at
     // 1.04 M). Half again on top; unused gas isn't paid for.
     const gas = ((await client.estimateGas({ account: from, to: GOVERNOR, data, value })) * GAS_MARGIN_PERCENT) / 100n;
     const hash = await wallet.sendTransaction({ account, chain: wallet.chain, to: GOVERNOR, data, value, gas } as any);

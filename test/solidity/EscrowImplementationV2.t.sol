@@ -12,9 +12,9 @@ import {MockERC20} from "../../contracts/mocks/MockERC20.sol";
 
 /**
  * @title EscrowImplementationV2Test
- * @notice Escrow v2 on its own (docs/v2-spec.md §4.2, §4.3, §5, §12 "Orders" and "Escrow v2"). This test contract
+ * @notice Escrow v2 on its own (rules: docs/v2-spec.md). This test contract
  *         plays the factory: it clones, funds and initializes. The factory's own checks are in EscrowFactoryV2.t.sol.
- *         After every money-moving call `_checkE1` asserts invariant E1.
+ *         After every money-moving call `_checkHeldMoney` asserts that the escrow holds what it owes.
  */
 contract EscrowImplementationV2Test is Test {
     bytes32 constant ROLE_OFFER = keccak256("zenland.v2.offer");
@@ -89,8 +89,8 @@ contract EscrowImplementationV2Test is Test {
         return uint8(e.state());
     }
 
-    /// @dev E1: a non-terminal escrow always holds amount + held fees; a terminal one holds nothing.
-    function _checkE1(EscrowImplementationV2 e) internal view {
+    /// @dev A non-terminal escrow always holds amount + held fees; a terminal one holds nothing.
+    function _checkHeldMoney(EscrowImplementationV2 e) internal view {
         uint8 s = _state(e);
         bool terminal = s == 3 || s == 6 || s == 7 || s == 8;
         uint256 bal = usdc.balanceOf(address(e));
@@ -98,7 +98,7 @@ contract EscrowImplementationV2Test is Test {
             assertEq(bal, 0, "terminal escrow keeps money");
             assertEq(e.heldProtocolFee() + e.heldAssignmentFee(), 0, "terminal escrow keeps held fees");
         } else {
-            assertGe(bal, e.amount() + e.heldProtocolFee() + e.heldAssignmentFee(), "E1");
+            assertGe(bal, e.amount() + e.heldProtocolFee() + e.heldAssignmentFee(), "escrow holds less than it owes");
         }
     }
 
@@ -138,7 +138,7 @@ contract EscrowImplementationV2Test is Test {
         assertEq(e.sellerAcceptDeadline(), 0);
         assertEq(e.factory(), address(this));
         assertEq(e.role(), ROLE_OFFER);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
     function test_openOrderStartsOpen() public {
@@ -146,17 +146,17 @@ contract EscrowImplementationV2Test is Test {
         assertEq(_state(e), uint8(EscrowTypesV2.EscrowState.OPEN));
         assertEq(e.seller(), address(0));
         assertEq(e.sellerAcceptDeadline(), 0);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
     function test_namedOrderStartsPendingWithDeadline() public {
         EscrowImplementationV2 e = _namedOrder();
         assertEq(_state(e), uint8(EscrowTypesV2.EscrowState.PENDING));
         assertEq(e.sellerAcceptDeadline(), block.timestamp + ACCEPT_TIME);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
-    function test_E1_initRevertsWhenUnderfunded() public {
+    function test_initRevertsWhenUnderfunded() public {
         EscrowTypesV2.EscrowInitParams memory p = _params(ROLE_ORDER, address(0), PROTOCOL_FEE, ASSIGN_FEE);
         EscrowImplementationV2 e = EscrowImplementationV2(Clones.clone(address(impl)));
         uint256 needed = AMOUNT + PROTOCOL_FEE + ASSIGN_FEE;
@@ -209,7 +209,7 @@ contract EscrowImplementationV2Test is Test {
         assertEq(usdc.balanceOf(address(e)), AMOUNT);
         assertEq(e.heldProtocolFee(), 0);
         assertEq(e.heldAssignmentFee(), 0);
-        _checkE1(e);
+        _checkHeldMoney(e);
 
         // Pay out the deal: nothing more reaches treasury or agent.
         vm.prank(buyer);
@@ -217,7 +217,7 @@ contract EscrowImplementationV2Test is Test {
         assertEq(usdc.balanceOf(treasury), PROTOCOL_FEE);
         assertEq(usdc.balanceOf(agent), ASSIGN_FEE);
         assertEq(usdc.balanceOf(seller), AMOUNT);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
     function test_pending_onlySellerAccepts() public {
@@ -235,7 +235,7 @@ contract EscrowImplementationV2Test is Test {
         assertEq(usdc.balanceOf(buyer), AMOUNT + PROTOCOL_FEE + ASSIGN_FEE);
         assertEq(usdc.balanceOf(treasury), 0);
         assertEq(usdc.balanceOf(agent), 0);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
     function test_pending_cancelExpiredBothSidesOfDeadline() public {
@@ -252,7 +252,7 @@ contract EscrowImplementationV2Test is Test {
         vm.prank(buyer);
         e.cancelExpired();
         assertEq(usdc.balanceOf(buyer), AMOUNT + PROTOCOL_FEE + ASSIGN_FEE);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
     function test_pending_noWindowMeansNoExpiry() public {
@@ -307,7 +307,7 @@ contract EscrowImplementationV2Test is Test {
         assertEq(_state(e), uint8(EscrowTypesV2.EscrowState.ACTIVE));
         assertEq(usdc.balanceOf(treasury), PROTOCOL_FEE);
         assertEq(usdc.balanceOf(agent), ASSIGN_FEE);
-        _checkE1(e);
+        _checkHeldMoney(e);
 
         // OPEN-only calls are closed now
         vm.prank(stranger);
@@ -374,7 +374,7 @@ contract EscrowImplementationV2Test is Test {
         assertEq(usdc.balanceOf(buyer), AMOUNT + PROTOCOL_FEE + ASSIGN_FEE);
         assertEq(usdc.balanceOf(treasury), 0);
         assertEq(usdc.balanceOf(agent), 0);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
     function test_open_nobodyCanActAsSeller() public {
@@ -388,7 +388,7 @@ contract EscrowImplementationV2Test is Test {
         e.release();
     }
 
-    // ───────────────────────────── release / sellerClaim (D9) ─────────────────────────────
+    // ───────────────────────────── release / sellerClaim ─────────────────────────────
 
     function test_release_buyerOnly() public {
         EscrowImplementationV2 e = _offer();
@@ -401,7 +401,7 @@ contract EscrowImplementationV2Test is Test {
         vm.prank(buyer);
         e.release();
         assertEq(usdc.balanceOf(seller), AMOUNT);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
     function test_sellerClaim_protectionBoundary() public {
@@ -424,7 +424,7 @@ contract EscrowImplementationV2Test is Test {
         e.sellerClaim();
         assertEq(_state(e), uint8(EscrowTypesV2.EscrowState.RELEASED));
         assertEq(usdc.balanceOf(seller), AMOUNT);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
     function test_sellerClaim_onlyFromFulfilled() public {
@@ -448,10 +448,10 @@ contract EscrowImplementationV2Test is Test {
         vm.prank(seller);
         e.sellerRefund();
         assertEq(usdc.balanceOf(buyer), AMOUNT);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
-    // ───────────────────────────── agents (D8) ─────────────────────────────
+    // ───────────────────────────── agents ─────────────────────────────
 
     function test_agentDeadline_bothSides() public {
         EscrowImplementationV2 e = _offer();
@@ -491,7 +491,7 @@ contract EscrowImplementationV2Test is Test {
         e.approveSplit(6000, 4000);
         assertEq(usdc.balanceOf(buyer), 600e6);
         assertEq(usdc.balanceOf(seller), 400e6);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
     function test_agentResolve_feeFromTerms() public {
@@ -504,7 +504,7 @@ contract EscrowImplementationV2Test is Test {
         assertEq(usdc.balanceOf(agent), fee);
         assertEq(usdc.balanceOf(buyer), (rest * 2500) / 10000);
         assertEq(usdc.balanceOf(seller), rest - (rest * 2500) / 10000);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
     function test_agentResolve_onlyAgentAndValidBps() public {
@@ -558,7 +558,7 @@ contract EscrowImplementationV2Test is Test {
         e.approveSplit(3000, 7000);
         assertEq(usdc.balanceOf(buyer), 300e6);
         assertEq(usdc.balanceOf(seller), 700e6);
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 
     function test_terminal_blocksEverything() public {
@@ -671,6 +671,6 @@ contract EscrowImplementationV2Test is Test {
         uint256 out = usdc.balanceOf(buyer) + usdc.balanceOf(seller) + usdc.balanceOf(agent) + usdc.balanceOf(treasury);
         assertEq(out, total, "money created or lost");
         assertEq(usdc.balanceOf(address(e)), 0, "money left in escrow");
-        _checkE1(e);
+        _checkHeldMoney(e);
     }
 }

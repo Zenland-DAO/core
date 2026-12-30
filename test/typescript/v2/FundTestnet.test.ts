@@ -1,5 +1,5 @@
 /**
- * @fileoverview deploy/v2/fund-testnet.ts's guards (v2-plan T1b/T2b, Z17). No network.
+ * @fileoverview deploy/v2/fund-testnet.ts's guards. No network.
  */
 
 import { describe, it } from "node:test";

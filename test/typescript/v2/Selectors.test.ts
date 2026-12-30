@@ -1,11 +1,11 @@
 /**
- * @fileoverview The frozen selector list (docs/v2-spec.md §8, docs/v2-spec/selectors.json).
+ * @fileoverview The frozen selector list (docs/v2-spec/selectors.json).
  *
- * NYKNYC's wallet policy decides by selector, so:
+ * Wallets decide by selector which calls they allow (NYKNYC's gas and session policy does), so:
  * - every selector in selectors.json must exist on the compiled contract with exactly that value;
  * - every state-changing function a user can call must be in selectors.json. A new one fails here until it is
- *   added to the spec, to selectors.json and to NYKNYC's spec §3.2 (R9). Owner-only (DAO) functions are listed
- *   below instead: NYKNYC wallets never call them.
+ *   added to the spec, to selectors.json and to the wallets' policies. Owner-only (DAO) functions are listed
+ *   below instead: users' wallets never call them.
  */
 
 import { describe, it } from "node:test";
@@ -33,7 +33,7 @@ const FACTORY_ADMIN = new Set([
     "transferOwnership(address)",
     "renounceOwnership()",
 ]);
-/** D23 (v2-plan Z21): the v1 path is gone. None of these may come back without a spec change. */
+/** The v1 path (escrows made through createEscrow) is gone from v2. None of these may come back without a spec change. */
 const FACTORY_REMOVED = [
     "createEscrow((bytes32,address,address,address,uint256,uint256,bytes32,uint256,address))",
     "createEscrowWithPermit((bytes32,address,address,address,uint256,uint256,bytes32,uint256,address),(uint256,uint8,bytes32,bytes32))",
@@ -70,7 +70,7 @@ async function allSelectors(name: string): Promise<Set<string>> {
     );
 }
 
-describe("v2 frozen selectors (spec §8)", function () {
+describe("v2 frozen selectors", function () {
     it("selectors.json is self-consistent (selector = keccak of signature)", function () {
         for (const e of [...frozen.escrow, ...frozen.factory]) {
             assert.equal(toFunctionSelector(e.signature), e.selector, e.signature);
@@ -104,7 +104,7 @@ describe("v2 frozen selectors (spec §8)", function () {
         const listed = new Set(frozen.escrow.map((e) => e.signature));
         for (const [sig] of await writableFunctions("EscrowImplementationV2")) {
             if (ESCROW_FACTORY_ONLY.has(sig)) continue;
-            assert.ok(listed.has(sig), `new escrow selector ${sig}: add it to spec §8, selectors.json and NYKNYC §3.2`);
+            assert.ok(listed.has(sig), `new escrow selector ${sig}: add it to docs/v2-spec.md, selectors.json and the wallets' policies`);
         }
     });
 
@@ -112,11 +112,11 @@ describe("v2 frozen selectors (spec §8)", function () {
         const listed = new Set(frozen.factory.map((e) => e.signature));
         for (const [sig] of await writableFunctions("EscrowFactoryV2")) {
             if (FACTORY_ADMIN.has(sig)) continue;
-            assert.ok(listed.has(sig), `new factory selector ${sig}: add it to spec §8, selectors.json and NYKNYC §3.2`);
+            assert.ok(listed.has(sig), `new factory selector ${sig}: add it to docs/v2-spec.md, selectors.json and the wallets' policies`);
         }
     });
 
-    it("the v1 path's functions are gone from EscrowFactoryV2 (D23)", async function () {
+    it("the v1 path's functions are gone from EscrowFactoryV2", async function () {
         const have = await allSelectors("EscrowFactoryV2");
         for (const sig of FACTORY_REMOVED) {
             assert.ok(!have.has(toFunctionSelector(sig)), `${sig} is back`);

@@ -1,24 +1,24 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Sends test ETH from the test key (testnet.ts TEST_DEPLOYER) to another test key on one testnet
- * (v2-plan T1b/T2b: the voting key and the testnet deploy key are funded from it, owner 2026-12-17, Z17).
+ * @fileoverview Sends test ETH from the test key (testnet.ts TEST_DEPLOYER) to another test key on one testnet:
+ * the voting key and the deploy keys are funded from it.
  *
  *   TESTNET_KEY_FILE=<test key json> node deploy/v2/fund-testnet.ts <sepolia|arbitrumSepolia|baseSepolia> <to> <eth>
  *
  * Rules this file encodes:
  * - Only the testnet launch's chains (config.ts TESTNET_CHAINS); the RPC's chain id must match and must not be a mainnet.
- * - Only to a key of the testnet launch (the voting key, the testnet deploy key, F3's deploy key or creator), at most 0.02 ETH per call, so a
- *   typo can't drain the test key the whole run lives on.
+ * - Only to a key of the testnet launch (the voting key, the testnet deploy key, the launch test's deploy key or DAO
+ *   creator), at most 0.02 ETH per call, so a typo can't drain the test key.
  */
 
 import { fileURLToPath } from "node:url";
 import { createPublicClient, createWalletClient, formatEther, getAddress, http, parseEther, type Address, type PublicClient } from "viem";
-import { F3, F3_CREATOR, MAINNET_CHAIN_IDS, TESTNET_CHAINS, TESTNET_DEPLOYER, TEST_VOTER, type TestnetChainName } from "./config.ts";
+import { LAUNCH_TEST, LAUNCH_TEST_CREATOR, MAINNET_CHAIN_IDS, TESTNET_CHAINS, TESTNET_DEPLOYER, TEST_VOTER, type TestnetChainName } from "./config.ts";
 import { loadDeployerAccount } from "./send.ts";
 import { TEST_DEPLOYER } from "./testnet.ts";
 
-/** The launch's voting key and deploy key, and F3's deploy key and DAO creator (v2-plan F3). */
-export const FUNDABLE: Address[] = [TEST_VOTER, TESTNET_DEPLOYER, F3.deployer, F3_CREATOR];
+/** The launch's voting key and deploy key, and the launch test's deploy key and DAO creator. */
+export const FUNDABLE: Address[] = [TEST_VOTER, TESTNET_DEPLOYER, LAUNCH_TEST.deployer, LAUNCH_TEST_CREATOR];
 export const MAX_PER_CALL = parseEther("0.02");
 
 export function checkFunding(chainName: string, to: string, eth: string): { chain: (typeof TESTNET_CHAINS)[TestnetChainName]; to: Address; value: bigint } {

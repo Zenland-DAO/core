@@ -1,14 +1,14 @@
 /**
- * @fileoverview What the v2 launch deploys on each chain (docs/v2-spec.md §10, §15.1; v2-plan Z9, Z10, Z13, Z19, Z21).
+ * @fileoverview What the v2 deploy tools put on each chain (docs/v2-spec.md).
  *
  * Plain data, no network (apart from reading the launch file, below). Token values were read on-chain on 2026-12-15
  * and are read again by state.ts / check.ts before anything is planned or accepted.
  *
- * Z19 (owner 2026-12-19): mainnet gets a FRESH stack on all 4 chains (MAINNET, CHAINS) from a new deploy key, owned by
- * a new Zenland DAO made with DAOLand. Its addresses are filled in deploy/v2/mainnet-launch.json once they exist
- * (deployer = W35, the DAO = DAOLand); until then plan/send refuse (`Profile.missing`). The old mainnet profile
- * (V1_MAINNET, V1_CHAINS: the live v1 factory 0xBA2C…0129 and its upgrade) is a record only: never sent (send.ts
- * refuses `retired`), kept because test-v1.ts copies that v1 stack and the testnet stacks still use the upgrade path.
+ * Mainnet gets a FRESH stack on every chain (MAINNET, CHAINS) from a deploy key used for nothing else, owned by the
+ * Zenland DAO on Ethereum. The deployer's and the DAO's addresses are in deploy/v2/mainnet-launch.json; while one is
+ * missing, plan and send refuse (`Profile.missing`). The v1 mainnet profile (V1_MAINNET, V1_CHAINS: the v1 factory
+ * 0xBA2C…0129 and a plan to upgrade it) is a record only: send.ts refuses it (`retired`). It is kept because test-v1.ts
+ * copies that v1 stack and one testnet stack still uses the upgrade path.
  *
  * Rules this file encodes:
  * - The factory proxy has ONE address on every chain of a profile: CREATE by the profile's deployer at
@@ -17,7 +17,7 @@
  * - Escrow v2 and Erc6492Deployer have ONE address on every chain: CREATE2 through CreateX with a permissioned salt
  *   (first 20 bytes = DEPLOYER, byte 21 = 0x00 "no chain id"), same production build everywhere.
  * - Owners: Ethereum = timelock; Arbitrum/Base = alias(timelock); Polygon = FxGovernanceReceiver (deployed first).
- *   Fee treasury = the same DAO-only address (MULTICHAIN §2.1). The deployer keeps no role anywhere.
+ *   Fee treasury = the same address, so only the DAO can move fees. The deployer keeps no role anywhere.
  */
 
 import { BRIDGE, l1ToL2Alias } from "../governance/crossChain.ts";
@@ -27,20 +27,20 @@ import { getContractAddress, zeroAddress, type Address, type Hex } from "viem";
 export { LAUNCH_FILE, readLaunch, type MainnetLaunch } from "./launch.ts";
 
 /**
- * The old Zenland DAO's timelock (CreateDAO, 3 h delay): owner of the live v1 factory. Z19: it owns nothing of v2; the
- * fresh stack and every mainnet cross-chain proposal use the new DAO's timelock from mainnet-launch.json. Kept for the
- * retired V1_MAINNET profile, test-v1.ts and the fork tests that need a real timelock on Ethereum.
+ * The first Zenland DAO's timelock (3 h delay): owner of the v1 factory. It owns nothing of v2: the fresh stack and every
+ * mainnet cross-chain proposal use the timelock from mainnet-launch.json. Kept for the retired V1_MAINNET profile,
+ * test-v1.ts and the fork tests that need a real timelock on Ethereum.
  */
 export const TIMELOCK: Address = "0xA9790aC657BD38C8Ef2568c1642b02d2B96F20dD";
 /** Its L2 alias, 0xbA8A0AC657bd38c8Ef2568C1642b02d2B96F31eE. */
 export const TIMELOCK_ALIAS: Address = l1ToL2Alias(TIMELOCK);
 
 /**
- * The v1 deployer: made the live Ethereum factory at nonce 33. Z19: it deploys nothing in v2 (the fresh stack has its
- * own key, MAINNET.deployer); still the default deployer of loadRelease() and of the retired V1_MAINNET profile.
+ * The v1 deployer: made the v1 Ethereum factory at nonce 33. It deploys nothing in v2 (the fresh stack has its own key,
+ * MAINNET.deployer); still the default deployer of loadRelease() and of the retired V1_MAINNET profile.
  */
 export const DEPLOYER: Address = "0x2dEed2ebE9c1F177a541744C45c500F872D3aD8a";
-/** The live v1 factory proxy on Ethereum since 2026-02-24 (never upgraded: Z19). */
+/** The live v1 factory proxy on Ethereum since 2026-02-24. Never upgraded. */
 export const FACTORY_PROXY: Address = "0xBA2C6322Fd59E2703A28D82Db572950297600129";
 export const FACTORY_PROXY_NONCE = 33;
 
@@ -77,18 +77,17 @@ function usd6(symbol: string, address: Address): TokenConfig {
 
 export type MainnetChainName = "ethereum" | "arbitrum" | "base" | "polygon";
 export type TestnetChainName = "sepolia" | "arbitrumSepolia" | "baseSepolia";
-/** The F3 rehearsal's chains (v2-plan F3): the same testnets, the fresh stack under a DAOLand-made test DAO. */
-export type F3ChainName = "sepoliaF3" | "arbitrumSepoliaF3" | "baseSepoliaF3";
-export type ChainName = MainnetChainName | TestnetChainName | F3ChainName;
+/** The launch test's chains: the same testnets, with mainnet's fresh stack under a test DAO made with DAOLand. */
+export type LaunchTestChainName = "sepoliaLaunchTest" | "arbitrumSepoliaLaunchTest" | "baseSepoliaLaunchTest";
+export type ChainName = MainnetChainName | TestnetChainName | LaunchTestChainName;
 
 /**
- * Who deploys and who owns, for one set of chains: mainnet's, or the testnet launch's copy of it (v2-plan T2, Z16).
- * plan.ts, state.ts, check.ts and send.ts read everything deployer- and DAO-specific from here, so the testnet launch
- * runs the very code the mainnet launch will.
+ * Who deploys and who owns, for one set of chains: mainnet's, or a testnet copy of it. plan.ts, state.ts, check.ts and
+ * send.ts read everything deployer- and DAO-specific from here, so the testnets run the very code mainnet does.
  */
 export interface Profile {
     name: "mainnet" | "testnet";
-    /** Sends every transaction of the plan; its nonce 33 is the factory proxy on every chain of the profile. */
+    /** Sends every transaction of the plan; its CREATE at `proxyNonce` is the factory proxy on every chain. */
     deployer: Address;
     factoryProxy: Address;
     /** The DAO timelock on the Ethereum-side chain: owner there, root owner of Polygon's receiver. */
@@ -97,13 +96,13 @@ export interface Profile {
     timelockAlias: Address;
     governor: Address;
     /**
-     * Proposes and votes the v2 upgrade (proposal.ts, govern.ts): a holder with at least the governor's threshold of
-     * votes. Mainnet: the v1 deployer. Testnet: TEST_VOTER, a test key (Z17), so govern.ts sends all four calls there.
+     * Proposes and votes with govern.ts and proposal.ts: a holder with at least the governor's threshold of votes.
+     * Testnets: a test key. Mainnet's fresh profile: none (zero address), its DAO's votes are not sent by these tools.
      */
     proposer: Address;
     /** Nonce of the deployer's CREATE that is the factory proxy on every chain of the profile. */
     proxyNonce: number;
-    /** FeeManager build fresh chains deploy: FeeManagerV2 (can't be renounced, D23) from Z21 on. */
+    /** FeeManager build fresh chains deploy: FeeManagerV2 (its ownership can't be renounced), or v1's FeeManager on the older testnet stacks. */
     feeManager: "FeeManager" | "FeeManagerV2";
     /** DAO token AgentRegistryV2 stakes (Ethereum-side chain). */
     daoToken: Address;
@@ -125,9 +124,9 @@ export interface ChainConfig {
     rpc: string;
     nativeSymbol: string;
     /**
-     * "upgrade": Ethereum. The proxy exists; the deployer only deploys escrow v2, Erc6492Deployer, the factory
-     *            implementation and AgentRegistryV2; the DAO proposal (step 9) does the upgrade.
-     * "fresh":   new chain. Everything, ending with the proxy at nonce 33.
+     * "upgrade": a chain with a v1 proxy. The deployer only deploys escrow v2, Erc6492Deployer, the factory
+     *            implementation and AgentRegistryV2; a DAO proposal (proposal.ts) does the upgrade.
+     * "fresh":   new chain. Everything, ending with the proxy at the profile's proxy nonce.
      */
     mode: "upgrade" | "fresh";
     /** Owner of the factory proxy and FeeManager, and the fee treasury. Polygon: filled in from the receiver. */
@@ -138,7 +137,7 @@ export interface ChainConfig {
     scanFromNonce: number;
     /** Polygon only: FxChild, the only caller FxGovernanceReceiver accepts. */
     fxChild?: Address;
-    /** "fresh" chain that also deploys AgentRegistryV2(timelock, DAO token, its FeeManager): Ethereum in Z19. */
+    /** "fresh" chain that also deploys AgentRegistryV2(timelock, DAO token, its FeeManager): Ethereum. */
     agentRegistry?: boolean;
 }
 
@@ -147,7 +146,7 @@ export function deploysRegistry(chain: ChainConfig): boolean {
     return chain.mode === "upgrade" || !!chain.agentRegistry;
 }
 
-/** Ethereum contracts that stay (deploy/deployments/ethereum.json, on-chain). */
+/** Ethereum's v1 contracts (deploy/deployments/ethereum.json, on-chain). */
 export const ETHEREUM_EXISTING = {
     feeManager: "0x14f582bd5dDbc3E8416B9D3A9e5f0d3b6CE4206f",
     agentRegistryV1: "0x3406c744958b182D6EdD2615Ff9E53f0fbC60802",
@@ -157,12 +156,12 @@ export const ETHEREUM_EXISTING = {
 } as const satisfies Record<string, Address>;
 
 /**
- * The Zenland DAO's governor on Ethereum (a CreateDAO `DAOGovernor` clone; read 2026-12-16): proposes to the timelock
- * above. Timestamp clock, voting delay 3 h, voting period 3 days, threshold = quorum = 1,000,000 ZEN (1 %), timelock 3 h.
+ * The first Zenland DAO's governor on Ethereum (a `DAOGovernor` clone; read 2026-12-16): proposes to the timelock above.
+ * Timestamp clock, voting delay 3 h, voting period 3 days, threshold = quorum = 1,000,000 ZEN (1 %), timelock 3 h.
  */
 export const GOVERNOR: Address = "0x21D329b01BE3669e2501F1c6c964EB5464d36DB6";
 
-/** Retired by Z19: the old DAO's upgrade of the live factory. A record; send.ts refuses it. */
+/** Retired: an upgrade of the v1 factory by the first DAO. A record; send.ts refuses it. */
 export const V1_MAINNET: Profile = {
     name: "mainnet",
     deployer: DEPLOYER,
@@ -176,10 +175,10 @@ export const V1_MAINNET: Profile = {
     daoToken: ETHEREUM_EXISTING.daoToken,
     ethereum: ETHEREUM_EXISTING,
     deploymentsDir: "",
-    retired: "Z19 (owner 2026-12-19): the live v1 factory is never upgraded; mainnet gets a fresh stack (CHAINS)",
+    retired: "the v1 factory is never upgraded; mainnet has a fresh stack (CHAINS)",
 };
 
-/** Retired by Z19 (see V1_MAINNET): the upgrade plan for the live factory and the new chains at 0xBA2C…0129. */
+/** Retired (see V1_MAINNET): an upgrade plan for the v1 factory, with the other chains at 0xBA2C…0129 too. */
 export const V1_CHAINS: Record<MainnetChainName, ChainConfig> = {
     ethereum: {
         name: "ethereum",
@@ -189,7 +188,7 @@ export const V1_CHAINS: Record<MainnetChainName, ChainConfig> = {
         nativeSymbol: "ETH",
         mode: "upgrade",
         owner: TIMELOCK,
-        sellerAcceptTime: 3600n, // Z13: Ethereum keeps 1 hour (ZIP-002)
+        sellerAcceptTime: 3600n, // 1 hour, as the DAO set it on v1 (ZIP-002)
         tokens: [
             usd6("USDC", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"),
             usd6("USDT", "0xdAC17F958D2ee523a2206206994597C13D831ec7"),
@@ -204,7 +203,7 @@ export const V1_CHAINS: Record<MainnetChainName, ChainConfig> = {
         nativeSymbol: "ETH",
         mode: "fresh",
         owner: TIMELOCK_ALIAS,
-        sellerAcceptTime: 7n * DAY, // Z13
+        sellerAcceptTime: 7n * DAY,
         tokens: [
             usd6("USDC", "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"), // native Circle USDC
             usd6("USD₮0", "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"),
@@ -220,7 +219,7 @@ export const V1_CHAINS: Record<MainnetChainName, ChainConfig> = {
         mode: "fresh",
         owner: TIMELOCK_ALIAS,
         sellerAcceptTime: 7n * DAY,
-        tokens: [usd6("USDC", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913")], // Z10: Base USDC only
+        tokens: [usd6("USDC", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913")], // Base: USDC only
         scanFromNonce: 0, // nonces 0–2 were used before v2 (none of them created anything state.ts recognises)
     },
     polygon: {
@@ -233,7 +232,7 @@ export const V1_CHAINS: Record<MainnetChainName, ChainConfig> = {
         owner: "fx-receiver",
         sellerAcceptTime: 7n * DAY,
         tokens: [
-            usd6("USDC", "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"), // native Circle USDC only (Z9), no USDC.e
+            usd6("USDC", "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"), // native Circle USDC only, no USDC.e
             usd6("USDT0", "0xc2132D05D31c914a87C6611C10748AEb04B58e8F"),
         ],
         scanFromNonce: 0,
@@ -242,7 +241,7 @@ export const V1_CHAINS: Record<MainnetChainName, ChainConfig> = {
 };
 
 
-// ─────────────────────────────── the fresh mainnet stack (Z19, Z21) ───────────────────────────────
+// ─────────────────────────────── the fresh mainnet stack ───────────────────────────────
 
 /**
  * The fresh key's proxy nonce on all 4 chains. Ethereum and Polygon need 8 transactions before it (nonces 0–7), so 10
@@ -262,7 +261,7 @@ export function mainnetProfile(launch: MainnetLaunch): Profile {
         timelock,
         timelockAlias: l1ToL2Alias(timelock),
         governor: launch.governor ?? zeroAddress,
-        proposer: zeroAddress, // Z19: the new DAO's votes are made by hand, not by proposal.ts/govern.ts
+        proposer: zeroAddress, // the DAO's votes are not sent by proposal.ts/govern.ts
         proxyNonce: MAINNET_PROXY_NONCE,
         feeManager: "FeeManagerV2",
         daoToken: launch.daoToken ?? zeroAddress,
@@ -273,7 +272,7 @@ export function mainnetProfile(launch: MainnetLaunch): Profile {
 
 export const MAINNET: Profile = mainnetProfile(readLaunch());
 
-/** The fresh stack's chains (Z19): every chain "fresh", the same tokens and accept times as V1_CHAINS. */
+/** The fresh stack's chains: every chain "fresh", the same tokens and accept times as V1_CHAINS. */
 export function mainnetChains(profile: Profile): Record<MainnetChainName, ChainConfig> {
     const fresh = (c: ChainConfig, owner: ChainConfig["owner"], extra: Partial<ChainConfig> = {}): ChainConfig => ({
         ...c,
@@ -293,7 +292,7 @@ export function mainnetChains(profile: Profile): Record<MainnetChainName, ChainC
 
 export const CHAINS: Record<MainnetChainName, ChainConfig> = mainnetChains(MAINNET);
 
-/** AgentRegistryV2 values its constructor sets (spec §14); check.ts reads them back. */
+/** AgentRegistryV2 values its constructor sets; check.ts reads them back. */
 export const REGISTRY_V2_DEFAULTS = {
     minStablecoinStake: 10n ** 18n,
     minDaoTokenStake: 100n * 10n ** 18n,
@@ -304,9 +303,9 @@ export const REGISTRY_V2_DEFAULTS = {
 } as const;
 
 /**
- * The values the Ethereum AgentRegistryV2 has after step 9's proposal: the v1 registry's live values, read on
+ * The values the Ethereum AgentRegistryV2 has after the DAO's first proposal: the v1 registry's live values, read on
  * 2026-12-16 (`getParameters()` of 0x3406…0802). The DAO raised v1's minimum stablecoin stake from the constructor's $1
- * to $10, so the new registry starts with the rules agents have today. The plan's DAO actions set every value that
+ * to $10, so the new registry starts with the rules agents had on v1. The plan's DAO actions set every value that
  * differs from REGISTRY_V2_DEFAULTS; proposal.ts refuses if v1's live values moved since (update this, then rebuild).
  */
 export const REGISTRY_V2_LAUNCH = {
@@ -329,12 +328,12 @@ export const REGISTRY_SETTERS = {
 } as const satisfies Record<keyof typeof REGISTRY_V2_LAUNCH, string>;
 
 
-// ─────────────────────────────── testnet launch (v2-plan T2, Z16) ───────────────────────────────
+// ─────────────────────────────── testnet launches ───────────────────────────────
 
 /**
- * The first testnet launch (T1/T2, 2026-12-17), kept as a record and left as it is (owner 2026-12-17, Z17): its test
- * DAO's 10 M voting share sits with a copied mainnet address, so no test key can vote there. Its deploy key made the factory
- * 0xE2cC…Aa00 on all three testnets (deploy/deployments/testnet-launch/).
+ * The first testnet launch (2026-12-17), a record nothing is sent to any more: in its test DAO the 10 M voting share sits
+ * with a copied mainnet address, so no test key can vote there. Its deploy key made the factory 0xE2cC…Aa00 on all three
+ * testnets (deploy/deployments/testnet-launch/).
  */
 export const TESTNET_1 = {
     deployer: "0x124289e72687014dc575918C978aF5C87D34349E",
@@ -346,8 +345,8 @@ export const TESTNET_1 = {
 } as const satisfies { deployer: Address; dao: Record<string, Address> };
 
 /**
- * The second testnet launch (T1b/T2b, 2026-12-17), kept as a record and left as it is (owner 2026-12-18, Z18): test DAO
- * 2 copied mainnet's timings, so a vote took 3 days. Its deploy key made the factory 0xAeA4…820E on all three testnets
+ * The second testnet launch (2026-12-17), a record nothing is sent to any more: its test DAO copied mainnet's timings, so
+ * a vote took 3 days. Its deploy key made the factory 0xAeA4…820E on all three testnets
  * (deploy/deployments/testnet-launch-2/).
  */
 export const TESTNET_2 = {
@@ -360,16 +359,16 @@ export const TESTNET_2 = {
 } as const satisfies { deployer: Address; dao: Record<string, Address> };
 
 /**
- * The testnet launch's deploy key (v2-plan T2c, Z18). Testnets only. It plays mainnet's deployer:
- * nonces 0–43 on Sepolia are the copy of mainnet's v1 stack (test-v1.ts, proxy at nonce 33 as on mainnet), then the
- * same 4 v2 transactions as Ethereum's; on Arbitrum Sepolia and Base Sepolia nonce 33 is the v2 proxy, so the factory
- * has one address on all three.
+ * The deploy key of the testnet launch in use (the third). Testnets only. It plays mainnet's v1 deployer: nonces 0–43 on
+ * Sepolia are the copy of mainnet's v1 stack (test-v1.ts, proxy at nonce 33 as on mainnet), then the 4 v2 transactions
+ * of an "upgrade" chain; on Arbitrum Sepolia and Base Sepolia nonce 33 is the v2 proxy, so the factory has one address on
+ * all three.
  */
 export const TESTNET_DEPLOYER: Address = "0x43095a35f6374545668F356CF9de0897e9c2Ae72";
 const testnetCreate = (nonce: number): Address => getContractAddress({ from: TESTNET_DEPLOYER, nonce: BigInt(nonce) });
 
 /**
- * Test DAO 3 on Sepolia (step T1c, Z18, deploy/deployments/sepolia-test-dao-3.json): the one the testnet launch uses.
+ * Test DAO 3 on Sepolia (deploy/deployments/sepolia-test-dao-3.json): the one the testnet launch uses.
  * Mainnet's settings except the timings: 60 s voting delay, 300 s vote, 60 s timelock (test-dao.ts FAST_TIMINGS).
  */
 export const TEST_DAO = {
@@ -382,9 +381,8 @@ export const TEST_DAO = {
 export const LARGEST_V1_HOLDER: Address = "0xf112d64F1d38FcE0B83fa0df5899406295666537";
 
 /**
- * Test DAO 2's and 3's voting wallet (Z17): a test key, in
- * LARGEST_V1_HOLDER's place with its 10,000,000 tZEN, self-delegated. Alone it passes the threshold (1 M) and the
- * quorum (1 %, and 8 % after the hub's vote 1), so the run proposes and votes T3 with it, and the hub run its votes.
+ * Test DAO 2's and 3's voting wallet: a test key, in LARGEST_V1_HOLDER's place with its 10,000,000 tZEN, self-delegated.
+ * Alone it passes the threshold (1 M) and the quorum (1 %), so it can propose and pass a test vote by itself.
  */
 export const TEST_VOTER: Address = "0x7b7844c49A5DdB3ba486828b8A736C6aC45A744a";
 
@@ -404,7 +402,7 @@ export const TESTNET: Profile = {
     governor: TEST_DAO.governor,
     proposer: TEST_VOTER,
     proxyNonce: FACTORY_PROXY_NONCE,
-    feeManager: "FeeManager", // T2c's stacks were made before FeeManagerV2 (Z21)
+    feeManager: "FeeManager", // this stack was made before FeeManagerV2 existed
     daoToken: TEST_DAO.token,
     ethereum: {
         feeManager: testnetCreate(29),
@@ -428,9 +426,9 @@ export const TESTNET_CHAINS: Record<TestnetChainName, ChainConfig> = {
         chainId: 11155111,
         rpc: process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com",
         nativeSymbol: "ETH",
-        mode: "upgrade", // Ethereum's path: the v1 copy exists, the test DAO votes the upgrade (step T3)
+        mode: "upgrade", // Ethereum's path: the v1 copy exists, the test DAO votes the upgrade
         owner: TEST_DAO.timelock,
-        sellerAcceptTime: 3600n, // as Ethereum (ZIP-002)
+        sellerAcceptTime: 3600n, // as Ethereum
         tokens: [circleTestUsdc("0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238")],
         scanFromNonce: TESTNET_V1_NONCES,
     },
@@ -461,33 +459,33 @@ export const TESTNET_CHAINS: Record<TestnetChainName, ChainConfig> = {
 };
 
 
-// ─────────────────────────────── F3: Z19's launch rehearsed on the testnets ───────────────────────────────
+// ─────────────────────────────── launch test: mainnet's fresh stack on the testnets ───────────────────────────────
 
 /**
- * v2-plan F3 (owner OK 2026-12-22): the fresh stack of Z19 (MAINNET's code path: every chain "fresh", proxy at
- * MAINNET_PROXY_NONCE, FeeManagerV2, AgentRegistryV2 on the Ethereum-side chain) on Sepolia, Arbitrum Sepolia and Base
- * Sepolia, owned by a test DAO made with DAOLand's toolkit factory on Sepolia (f3.ts `dao`), as runbook L2–L7 will be on
- * mainnet. Its values live in deploy/v2/testnet-f3-launch.json (same shape as mainnet-launch.json); plan and send refuse
- * while one is null. The T2c stack (TESTNET) and new.zen.land are not touched.
+ * The launch test: the fresh stack by MAINNET's code path (every chain "fresh", proxy at MAINNET_PROXY_NONCE,
+ * FeeManagerV2, AgentRegistryV2 on the Ethereum-side chain) on Sepolia, Arbitrum Sepolia and Base Sepolia, owned by a test
+ * DAO made with DAOLand's toolkit factory on Sepolia (launch-test.ts `dao`). Its values live in
+ * deploy/v2/testnet-launch-test.json (same shape as mainnet-launch.json); plan and send refuse while one is null. The
+ * other testnet stacks (TESTNET) are not touched.
  */
-export const F3_LAUNCH_FILE: string = new URL("./testnet-f3-launch.json", import.meta.url).pathname;
+export const LAUNCH_TEST_FILE: string = new URL("./testnet-launch-test.json", import.meta.url).pathname;
 
 /**
- * The F3 DAO's creator (a test key): it
- * plays the owner of runbook L2, makes the DAO, gets DAOLand's 1 % creator share and proposes and votes L7 alone.
+ * The creator of the launch test's DAO (a test key): makes the DAO, gets DAOLand's 1 % creator share, and proposes and
+ * votes alone.
  */
-export const F3_CREATOR: Address = "0xB43Df8ef98aAD038C30247629bD53EF19628Fb7e";
+export const LAUNCH_TEST_CREATOR: Address = "0xB43Df8ef98aAD038C30247629bD53EF19628Fb7e";
 
-/** The F3 rehearsal's profile: mainnetProfile's rules, a testnet name, its own records folder and proposer. */
-export function f3Profile(launch: MainnetLaunch): Profile {
-    return { ...mainnetProfile(launch), name: "testnet", proposer: F3_CREATOR, deploymentsDir: "testnet-f3" };
+/** The launch test's profile: mainnetProfile's rules, a testnet name, its own records folder and proposer. */
+export function launchTestProfile(launch: MainnetLaunch): Profile {
+    return { ...mainnetProfile(launch), name: "testnet", proposer: LAUNCH_TEST_CREATOR, deploymentsDir: "testnet-launch-test" };
 }
 
-export const F3: Profile = f3Profile(readLaunch(F3_LAUNCH_FILE));
+export const LAUNCH_TEST: Profile = launchTestProfile(readLaunch(LAUNCH_TEST_FILE));
 
 /** The fresh stack's chains for a profile on the testnets: Sepolia plays Ethereum (registry, 1 h accept time). */
-export function f3Chains(profile: Profile): Record<F3ChainName, ChainConfig> {
-    const fresh = (c: ChainConfig, name: F3ChainName, owner: Address, extra: Partial<ChainConfig> = {}): ChainConfig => ({
+export function launchTestChains(profile: Profile): Record<LaunchTestChainName, ChainConfig> {
+    const fresh = (c: ChainConfig, name: LaunchTestChainName, owner: Address, extra: Partial<ChainConfig> = {}): ChainConfig => ({
         ...c,
         name,
         profile,
@@ -497,19 +495,19 @@ export function f3Chains(profile: Profile): Record<F3ChainName, ChainConfig> {
         ...extra,
     });
     return {
-        sepoliaF3: fresh(TESTNET_CHAINS.sepolia, "sepoliaF3", profile.timelock, { agentRegistry: true }),
-        arbitrumSepoliaF3: fresh(TESTNET_CHAINS.arbitrumSepolia, "arbitrumSepoliaF3", profile.timelockAlias),
-        baseSepoliaF3: fresh(TESTNET_CHAINS.baseSepolia, "baseSepoliaF3", profile.timelockAlias),
+        sepoliaLaunchTest: fresh(TESTNET_CHAINS.sepolia, "sepoliaLaunchTest", profile.timelock, { agentRegistry: true }),
+        arbitrumSepoliaLaunchTest: fresh(TESTNET_CHAINS.arbitrumSepolia, "arbitrumSepoliaLaunchTest", profile.timelockAlias),
+        baseSepoliaLaunchTest: fresh(TESTNET_CHAINS.baseSepolia, "baseSepoliaLaunchTest", profile.timelockAlias),
     };
 }
 
-export const F3_CHAINS: Record<F3ChainName, ChainConfig> = f3Chains(F3);
+export const LAUNCH_TEST_CHAINS: Record<LaunchTestChainName, ChainConfig> = launchTestChains(LAUNCH_TEST);
 
-/** Mainnet chain ids: the testnet profile's key never signs on them (send.ts, test-v1.ts refuse). */
+/** Mainnet chain ids: a testnet key never signs on them (send.ts, test-v1.ts refuse). */
 export const MAINNET_CHAIN_IDS: ReadonlySet<number> = new Set(Object.values(V1_CHAINS).map((c) => c.chainId));
 
 export function chainByName(name: string): ChainConfig {
-    const all = { ...CHAINS, ...TESTNET_CHAINS, ...F3_CHAINS } as Record<string, ChainConfig>;
+    const all = { ...CHAINS, ...TESTNET_CHAINS, ...LAUNCH_TEST_CHAINS } as Record<string, ChainConfig>;
     const c = all[name];
     if (!c) throw new Error(`unknown chain "${name}" (one of: ${Object.keys(all).join(", ")})`);
     return c;

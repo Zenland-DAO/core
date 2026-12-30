@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 /**
- * @fileoverview The test Zenland DAO on Ethereum Sepolia (v2-plan steps T1 and T1b, decisions Z16, Z17): a copy of
- * mainnet's Zenland DAO as it is today, for the testnet launch. The DAO's app plays its votes against
- * it and the v2 upgrade vote (step T3) runs on it.
+ * @fileoverview The test Zenland DAO on Ethereum Sepolia: a copy of the first Zenland DAO on mainnet, so votes on the
+ * testnet stack go through the same governor and timelock code as on mainnet.
  *
- * Three copies exist (`--dao 1|2|3`, default 3). Test DAO 1 (T1) gave mainnet's 10 M share to the same
- * address as on mainnet, so no test key can vote with it (Z17); it is left as it is. Test DAO 2 (T1b) gives that share to TEST_VOTER, a test
- * key; left as it is too (Z18). Test DAO 3 (T1c, Z18) is test DAO 2 with the **fast timing profile**
- * (FAST_TIMINGS: 60 s voting delay, 300 s period, 60 s timelock) so a vote takes minutes, not days; every other value
- * is still mainnet's. It is the one the testnet launch uses (config.ts TEST_DAO).
+ * Three copies exist (`--dao 1|2|3`, default 3). Test DAO 1 gave mainnet's 10 M share to the same address as on mainnet,
+ * so no test key can vote with it. Test DAO 2 gives that share to TEST_VOTER, a test key. Test DAO 3 is test DAO 2 with
+ * the **fast timing profile** (FAST_TIMINGS: 60 s voting delay, 300 s period, 60 s timelock), so a vote takes minutes, not
+ * days; every other value is still mainnet's. It is the one the testnet stack uses (config.ts TEST_DAO); 1 and 2 are left
+ * as they are.
  *
  *   node deploy/v2/test-dao.ts plan  [--dao 3]                                read-only: mainnet's values, what is left
  *   TESTNET_KEY_FILE=<key json> node deploy/v2/test-dao.ts send [--dao 3] [--rpc <anvil fork of Sepolia>]
@@ -21,8 +20,8 @@
  *   first.
  * - Every setting is read live from mainnet: voting delay and period, proposal threshold, quorum, timelock delay,
  *   manager, the holders' balances. Only a copy with a timing profile (test DAO 3) replaces the three timings, and
- *   `check` then compares those three with the profile and everything else with mainnet. Mainnet's DAO has no veto and a 1 % quorum today; the O17 rules (veto, 8 %,
- *   2 days) arrive by the hub's vote 1, as they will on mainnet (Z16).
+ *   `check` then compares those three with the profile and everything else with mainnet. Mainnet's DAO has no veto (no
+ *   holder can cancel in the timelock) and a 1 % quorum, so the copies have the same.
  * - Roles end as on mainnet: the governor is the only proposer and canceller, anyone executes, the timelock is its own
  *   admin. The test key renounces its admin role last and keeps only the supply mainnet's listed holders don't hold
  *   (test ZEN for test agents' stakes): far below the proposal threshold, no role.
@@ -53,7 +52,7 @@ import { TEST_DEPLOYER, readTestKey } from "./testnet.ts";
 
 const CORE = fileURLToPath(new URL("../../", import.meta.url));
 
-/** The three timings a fast copy uses instead of mainnet's (owner 2026-12-18, Z18). Everything else stays mainnet's. */
+/** The three timings a fast copy uses instead of mainnet's. Everything else stays mainnet's. */
 export interface Timings {
     votingDelay: bigint;
     votingPeriod: bigint;
@@ -68,7 +67,7 @@ export const TEST_DAOS = {
     3: { file: `${CORE}deploy/deployments/sepolia-test-dao-3.json`, voter: TEST_VOTER, timings: FAST_TIMINGS },
 } as const satisfies Record<number, { file: string; voter: Address; timings: Timings | undefined }>;
 export type TestDaoNumber = keyof typeof TEST_DAOS;
-/** The only copy `send` may still write to; older copies stay as they are (Z17, Z18). */
+/** The only copy `send` may still write to; older copies stay as they are. */
 export const SENDABLE_TEST_DAO: TestDaoNumber = 3;
 
 /** Mainnet's settings with a copy's timing profile in place of the three timings (none: unchanged). */
@@ -85,14 +84,14 @@ const MAINNET_CHAIN_IDS = new Set([1, 42161, 8453, 137]);
 const SEPOLIA_RPC = process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 const ETHEREUM_RPC = process.env.ETHEREUM_RPC_URL ?? "https://ethereum-rpc.publicnode.com";
 
-/** Mainnet's Zenland DAO (CreateDAO clones). */
+/** The first Zenland DAO on mainnet (EIP-1167 clones). */
 export const MAINNET_DAO = {
     token: "0xa6bE5AE3bC634cF44439845365a01c2Cd705F32D",
     governor: "0x21D329b01BE3669e2501F1c6c964EB5464d36DB6",
     timelock: "0xA9790aC657BD38C8Ef2568c1642b02d2B96F20dD",
 } as const satisfies Record<string, Address>;
 
-/** The holders whose mainnet balances are copied (owner, 2026-12-17, Z16). The timelock's is copied too. */
+/** The holders whose mainnet balances are copied. The timelock's is copied too. */
 export const COPIED_HOLDERS: Address[] = [
     LARGEST_V1_HOLDER, // from test DAO 2 on, TEST_VOTER holds its share
     "0x51E130E2d07aeC292ab381a2C3de8204EAA672ad",
@@ -193,7 +192,7 @@ export interface TestDao {
     token?: Address;
     governor?: Address;
     timelock?: Address;
-    /** Block of the first clone (the hub's and SDK's start block). */
+    /** Block of the first clone (where the SDK and other readers start). */
     startBlock?: string;
     txs: { label: string; hash: Hex }[];
     mainnetCopiedAt?: string;
@@ -330,7 +329,7 @@ export async function checkTestDao(pub: PublicClient, m: DaoSettings, dao: TestD
     for (const name of ["admin", "proposer", "canceller", "executor"] as const) expect(`test key has no ${name} role`, await role(name, TEST_DEPLOYER), false);
     for (const h of COPIED_HOLDERS) {
         const who = holderOnTestnet(h, voter);
-        expect(`no veto yet: ${who} not canceller (O17 comes by the hub's vote 1)`, await role("canceller", who), false);
+        expect(`no veto: ${who} is not a canceller`, await role("canceller", who), false);
     }
     if (getAddress(voter) !== getAddress(LARGEST_V1_HOLDER)) expect(`${LARGEST_V1_HOLDER} holds no tZEN here`, await r(token, "balanceOf", [LARGEST_V1_HOLDER]), 0n);
     for (const s of m.shares) {
@@ -382,7 +381,7 @@ async function main() {
         if (getAddress(account.address) !== getAddress(TEST_DEPLOYER)) throw new Error(`key file is for ${account.address}, not the test key`);
         const chain = { id: SEPOLIA_ID, name: "sepolia", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: [rpc] } } };
         const wallet = createWalletClient({ account, chain, transport: http(rpc) });
-        if (daoNumber !== SENDABLE_TEST_DAO) throw new Error(`only test DAO ${SENDABLE_TEST_DAO} is sent to (older copies stay as they are, Z17, Z18)`);
+        if (daoNumber !== SENDABLE_TEST_DAO) throw new Error(`only test DAO ${SENDABLE_TEST_DAO} is sent to (older copies stay as they are)`);
         await deployTestDao({ pub, wallet, account }, withTimings(m, timings), dao, voter, save);
     }
     if (cmd === "send" || cmd === "check") {

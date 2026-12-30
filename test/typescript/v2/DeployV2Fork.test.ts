@@ -1,15 +1,14 @@
 /**
- * @fileoverview The fresh mainnet stack (Z19, Z21; v2-plan F2) on forks of the real chains (deploy/v2, docs/v2-spec.md
- * §10), as the impersonated deployer, with the stand-in launch values (deploy/v2/mainnet-stand-ins.json): a key with
- * nonce 0 everywhere, a timelock and a DAO token that stand for the new DAOLand-made DAO.
+ * @fileoverview The fresh mainnet stack on forks of the real chains (deploy/v2), as the impersonated deployer, with the stand-in launch values (deploy/v2/mainnet-stand-ins.json): a key with
+ * nonce 0 everywhere, a timelock and a DAO token that stand for the DAO's.
  *
  * Runs only with ZENLAND_FORK=1 (public RPCs; every transaction happens in local forks, nothing is sent to a chain):
  *   ZENLAND_FORK=1 npx hardhat test nodejs --build-profile production test/typescript/v2/DeployV2Fork.test.ts
  *
- * Needs the production build since D21: the test build's factory is past 24 KB and the forks keep the real limit.
- * `deploy/v2/dry-run.ts` does the same as a command and writes the owner's transaction list.
+ * Needs the production build: the test build's factory is past 24 KB and the forks keep the real limit.
+ * `deploy/v2/dry-run.ts` does the same as a command and writes the transaction list.
  *
- * 1. Ethereum: the whole fresh stack incl. AgentRegistryV2 on the fresh FeeManagerV2; the new DAO's actions; all ok.
+ * 1. Ethereum: the whole fresh stack incl. AgentRegistryV2 on the fresh FeeManagerV2; the DAO's actions; all ok.
  * 2. Polygon: a run stopped after 5 transactions resumes from the chain's state alone, then all checks pass.
  * 3. Arbitrum: a proxy creation that would revert is never sent, so the proxy nonce stays free; the re-plan finishes it.
  * 4. Base: the whole run passes the check; a deployer already past the proxy nonce without the proxy is refused.
@@ -35,7 +34,7 @@ const release = loadRelease({ requireProduction: false, deployer: DEPLOYER });
 const failures = (r: Awaited<ReturnType<typeof runChecks>>) => r.lines.filter((l) => l.status !== "ok").map((l) => `${l.status} ${l.what}: ${l.detail}`);
 
 describe("deploy/v2 on forks (ZENLAND_FORK=1)", { skip: !RUN }, () => {
-    it("Ethereum: the whole fresh stack with AgentRegistryV2, then the new DAO's actions, then every check passes", async () => {
+    it("Ethereum: the whole fresh stack with AgentRegistryV2, then the DAO's actions, then every check passes", async () => {
         const conn: any = await hre.network.connect("ethereumFork");
         const r = await dryRunChain(conn, CHAINS.ethereum, release);
         assert.equal(r.sent.length, FACTORY_PROXY_NONCE + 1);

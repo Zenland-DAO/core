@@ -4,10 +4,10 @@ pragma solidity ^0.8.28;
 import {Addresses} from "./Addresses.sol";
 import {Execution, IKernel, IWeightedValidator} from "./Interfaces.sol";
 
-/// Byte layouts of a NYKNYC v2 wallet (spec §1): Kernel 3.3 init data, WeightedValidator data, signatures,
-/// execution modes. wallet-core (V5) must produce exactly these bytes; these tests prove the chain accepts them.
+/// Byte layouts of a NYKNYC v2 wallet: Kernel 3.3 init data, WeightedValidator data, signatures,
+/// execution modes. NYKNYC's wallet code must produce exactly these bytes; these tests prove the chain accepts them.
 library WalletEncoding {
-    /// Invariant A2: threshold = 100 = every guardian's weight, so one signature is enough (spec §1.2).
+    /// Threshold = 100 = every guardian's weight, so one signature is enough.
     uint24 internal constant THRESHOLD = 100;
     uint24 internal constant WEIGHT = 100;
 
@@ -20,7 +20,7 @@ library WalletEncoding {
     bytes21 internal constant ROOT_VALIDATION_ID =
         bytes21((uint168(0x01) << 160) | uint168(uint160(Addresses.WEIGHTED_VALIDATOR)));
 
-    /// `renew(bytes)` on WeightedValidator (spec §1.2 and §6.2: the recovery module's allowed selector).
+    /// `renew(bytes)` on WeightedValidator (the only selector the wallet's recovery module may call).
     bytes4 internal constant RENEW_SELECTOR = 0x5dc644f5;
 
     /// keccak256("Kernel(bytes32 hash)"): Kernel wraps every ERC-1271 hash in its own EIP-712 domain.
@@ -35,7 +35,7 @@ library WalletEncoding {
         return abi.encodePacked(bytes3(threshold), bytes6(0), abi.encode(guardians));
     }
 
-    /// Kernel `initialize` call: root = WeightedValidator, no hook, no init config (spec §1.1).
+    /// Kernel `initialize` call: root = WeightedValidator, no hook, no init config.
     function initializeCall(bytes[] memory guardians) internal pure returns (bytes memory) {
         return abi.encodeCall(
             IKernel.initialize,

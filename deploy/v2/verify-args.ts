@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Etherscan verification commands for what send.ts deployed (v2-plan step 12). Read-only: fetches each
+ * @fileoverview Etherscan verification commands for what send.ts deployed. Read-only: fetches each
  * creating transaction from the chain and decodes its constructor arguments; sends nothing.
  *
  *   npx hardhat build --build-profile production
  *   node deploy/v2/verify-args.ts <ethereum|arbitrum|base|polygon>
  *
- * Reads deploy/deployments/<chain>-v2.json (written by send.ts), writes one arguments module per contract to
+ * Reads the chain's <chain>-v2.json under deploy/deployments/ (written by send.ts), writes one arguments module per contract to
  * deploy/v2/out/verify/ and prints the `npx hardhat verify` line for each (networks `<chain>Verify` in
  * hardhat.config.ts: read-only, no key; ETHERSCAN_API_KEY = one Etherscan v2 key for all 4 chains).
  *
  * Rules: arguments come from the transaction that created the contract, never from config, so the explorer sees
  * exactly what was deployed. A transaction whose code isn't one of this build's artifacts is reported, not guessed.
- * Verify with Hardhat's production build only (audit AU5-N5: Foundry builds embed absolute paths).
+ * Verify with Hardhat's production build only: Foundry builds embed absolute paths, so their bytes differ.
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -90,8 +90,8 @@ async function main() {
             (target.contract === "Erc6492Deployer" ? record.sigDeployer : target.contract === "EscrowImplementationV2" ? record.escrowV2 : undefined);
         const argsFile = `${outDir}${chain.name}-${target.contract}.args.mjs`;
         writeFileSync(argsFile, argsModule(target.args));
-        // F3's chains are the testnets under another profile: sepoliaF3 → sepoliaVerify.
-        const network = `${chain.name.replace(/F3$/, "")}Verify`;
+        // The launch test's chains are the testnets under another profile: sepoliaLaunchTest → sepoliaVerify.
+        const network = `${chain.name.replace(/LaunchTest$/, "")}Verify`;
         console.log(
             `npx hardhat verify --build-profile production --network ${network} --contract ${target.fqName} --constructor-args-path deploy/v2/out/verify/${chain.name}-${target.contract}.args.mjs ${address}`,
         );

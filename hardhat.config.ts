@@ -26,7 +26,7 @@ export default defineConfig({
           },
           viaIR: true,
           evmVersion: "cancun",
-          // storageLayout: read by test/typescript/v2/StorageLayout.test.ts (v2 spec §9). No effect on bytecode.
+          // storageLayout: read by test/typescript/v2/StorageLayout.test.ts. No effect on bytecode.
           outputSelection: { "*": { "*": ["storageLayout"] } },
         },
       },
@@ -75,7 +75,7 @@ export default defineConfig({
     },
     // Ethereum mainnet fork for the fork tests in test/typescript/v2 (read-only public RPC; runs with
     // ZENLAND_FORK=1). Nothing is sent to the real chain: transactions happen in the local fork only.
-    // chainId = the real chain's, so deploy/v2 (step 2c) sees the chain it plans for and EIP-712 domains match.
+    // chainId = the real chain's, so deploy/v2 sees the chain it plans for and EIP-712 domains match.
     ethereumFork: {
       type: "edr-simulated",
       chainType: "l1",
@@ -84,7 +84,7 @@ export default defineConfig({
         url: process.env.ETHEREUM_RPC_URL ?? "https://ethereum-rpc.publicnode.com",
       },
     },
-    // L2 forks for test/typescript/v2/CrossChainGovernanceFork.test.ts (docs/v2-spec.md §15, ZENLAND_FORK=1).
+    // L2 forks for test/typescript/v2/CrossChainGovernanceFork.test.ts (ZENLAND_FORK=1).
     // Read-only public RPCs; transactions happen in the local fork only.
     arbitrumFork: {
       type: "edr-simulated",
@@ -104,27 +104,6 @@ export default defineConfig({
       chainId: 137,
       forking: { url: process.env.POLYGON_RPC_URL ?? "https://polygon.drpc.org" },
     },
-    // Testnet forks for test/typescript/v2/TestnetUpgradeFork.test.ts (v2-plan F1t: T7b's factory upgrade rehearsed on
-    // the live testnet stack). Read-only public RPCs; transactions happen in the local fork only.
-    sepoliaFork: {
-      type: "edr-simulated",
-      chainType: "l1",
-      chainId: 11155111,
-      forking: { url: process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com" },
-    },
-    arbitrumSepoliaFork: {
-      type: "edr-simulated",
-      chainType: "generic",
-      chainId: 421614,
-      // Arbitrum's own RPC: publicnode has pruned the state of the block a fork starts from ("historical state … not available").
-      forking: { url: process.env.ARBITRUM_SEPOLIA_RPC_URL ?? "https://sepolia-rollup.arbitrum.io/rpc" },
-    },
-    baseSepoliaFork: {
-      type: "edr-simulated",
-      chainType: "op",
-      chainId: 84532,
-      forking: { url: process.env.BASE_SEPOLIA_RPC_URL ?? "https://base-sepolia-rpc.publicnode.com" },
-    },
     hardhatOp: {
       type: "edr-simulated",
       chainType: "op",
@@ -143,7 +122,7 @@ export default defineConfig({
     arbitrumVerify: { type: "http", chainType: "generic", url: process.env.ARBITRUM_RPC_URL ?? "https://arb1.arbitrum.io/rpc" },
     baseVerify: { type: "http", chainType: "op", url: process.env.BASE_RPC_URL ?? "https://mainnet.base.org" },
     polygonVerify: { type: "http", chainType: "generic", url: process.env.POLYGON_RPC_URL ?? "https://polygon.drpc.org" },
-    // Same, for the testnet stack (v2-plan T2c).
+    // Same, for the testnet stacks.
     sepoliaVerify: { type: "http", chainType: "l1", url: "https://ethereum-sepolia-rpc.publicnode.com" },
     arbitrumSepoliaVerify: { type: "http", chainType: "generic", url: "https://sepolia-rollup.arbitrum.io/rpc" },
     baseSepoliaVerify: { type: "http", chainType: "op", url: "https://sepolia.base.org" },

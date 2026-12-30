@@ -43,9 +43,9 @@ contract YesWallet {
 
 /**
  * @title OfferChecksV2Test
- * @notice Rules of docs/v2-spec.md D17: the ERC-6492 helper is never a party (§3.4), a 7702 seller's own key signs
- *         (§3.3), signatures are capped at MAX_SIGNATURE_LENGTH (§3.3), and publishOffer refuses listings nobody can
- *         take (§3.6).
+ * @notice Checks on who may be in an offer and what signs it: the ERC-6492 helper is never a party, an EIP-7702
+ *         seller's own key signs, signatures are capped at MAX_SIGNATURE_LENGTH, and publishOffer refuses listings
+ *         nobody can take.
  */
 contract OfferChecksV2Test is Test {
     bytes32 constant ERC6492_MAGIC = 0x6492649264926492649264926492649264926492649264926492649264926492;
@@ -111,7 +111,7 @@ contract OfferChecksV2Test is Test {
         return abi.encodePacked(abi.encode(address(usdc), new bytes(junk), inner), ERC6492_MAGIC);
     }
 
-    // ───────────── the ERC-6492 helper is never a party (§3.4) ─────────────
+    // ───────────── the ERC-6492 helper is never a party ─────────────
 
     /// Anyone can call agentResolve through the helper, so as agent it would let anyone decide the dispute.
     function test_helperRefusedAsOfferAgent() public {
@@ -173,7 +173,7 @@ contract OfferChecksV2Test is Test {
         factory.createOrder(p, "");
     }
 
-    // ───────────── listings nobody can take (§3.6) ─────────────
+    // ───────────── listings nobody can take ─────────────
 
     function test_publishRefusesSellerAsAgent() public {
         EscrowTypesV2.Offer memory o = _offer(seller, seller);
@@ -203,7 +203,7 @@ contract OfferChecksV2Test is Test {
         factory.publishOffer(o, _sign(sellerKey, factory.hashOffer(o)), "");
     }
 
-    // ───────────── EIP-7702 sellers sign with their key (§3.3) ─────────────
+    // ───────────── EIP-7702 sellers sign with their key ─────────────
 
     function test_7702SellerWithWrappingDelegate_keySignatureAccepted() public {
         WrappingDelegate d = new WrappingDelegate();
@@ -260,7 +260,7 @@ contract OfferChecksV2Test is Test {
         assertFalse(factory.quoteOffer(o, sig).authorised);
     }
 
-    // ───────────── signature length cap (§3.3) ─────────────
+    // ───────────── signature length cap ─────────────
 
     function test_publishRefusesOversizedSignature() public {
         address spam = address(new YesWallet());

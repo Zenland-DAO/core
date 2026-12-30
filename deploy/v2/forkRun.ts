@@ -1,6 +1,6 @@
 /**
- * @fileoverview Runs step 2c on a local Hardhat fork: read state → plan → send as the impersonated deployer → (Ethereum)
- * the DAO's upgrade as the impersonated timelock → check. Nothing reaches a real chain.
+ * @fileoverview Runs a chain's whole deploy on a local Hardhat fork: read state → plan → send as the impersonated deployer
+ * → the DAO's actions as the impersonated owner → check. Nothing reaches a real chain.
  *
  * Shared by dry-run.ts (the command, production build) and test/typescript/v2/DeployV2Fork.test.ts.
  */

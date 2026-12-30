@@ -1,11 +1,10 @@
 /**
- * @fileoverview UUPS storage-layout check (docs/v2-spec.md §9, check 1).
+ * @fileoverview UUPS storage-layout check of the v2 factory.
  *
- * The testnet factory proxies hold v1's nine variables in slots 0–8 (v1's layout, read on-chain for Ethereum:
- * docs/v2-spec/factory-layout.md). EscrowFactoryV2 keeps every slot's position, offset and type, and adds nothing
- * outside its ERC-7201 namespace, so those proxies can still take it by upgrade. D23 removed the v1 path: slots 2 and 3
- * are now unused placeholders (only their names differ from v1). v1's EscrowFactory.sol is the file deployed at
- * 38d9e87 (checked below), so comparing with it compares with what is on-chain.
+ * The testnet factory proxies hold v1's nine variables in slots 0–8. EscrowFactoryV2 keeps every slot's position, offset
+ * and type, and adds nothing outside its ERC-7201 namespace, so those proxies can still take it by upgrade. The v2
+ * factory has no v1 path: slots 2 and 3 are unused placeholders (only their names differ from v1). v1's EscrowFactory.sol
+ * is the file deployed at 38d9e87 (checked below), so comparing with it compares with what is on-chain.
  */
 
 import { describe, it } from "node:test";
@@ -35,7 +34,7 @@ async function layoutOf(fqn: string): Promise<Slot[]> {
     }));
 }
 
-describe("v2 factory storage layout (spec §9)", function () {
+describe("v2 factory storage layout", function () {
     it("the v1 factory source is the one deployed (unchanged since 38d9e87)", function () {
         // throws (non-zero exit) if the file differs from the deployed commit
         execFileSync("git", ["diff", "--quiet", "38d9e87", "--", "contracts/core/EscrowFactory.sol"]);
@@ -58,9 +57,9 @@ describe("v2 factory storage layout (spec §9)", function () {
                 "sellerAcceptTime",
                 "_implementationSemver",
             ],
-            "v1 layout as read on-chain (factory-layout.md)",
+            "v1's layout, as on-chain",
         );
-        // D23: slots 2 and 3 keep v1's slot, offset and type under placeholder names.
+        // Slots 2 and 3 keep v1's slot, offset and type under placeholder names.
         const renamed: Record<string, string> = { defaultVersion: "__unusedSlot2", agentRegistry: "__unusedSlot3" };
         assert.deepEqual(v2, v1.map((s) => ({ ...s, label: renamed[s.label] ?? s.label })));
         assert.equal(v2.at(-1)!.slot, "8");

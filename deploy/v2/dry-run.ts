@@ -1,11 +1,11 @@
 /**
- * @fileoverview Dry run of the fresh mainnet stack (Z19, Z21; was step 2c's): the whole deploy on local forks of
+ * @fileoverview Dry run of the fresh mainnet stack: the whole deploy on local forks of
  * Ethereum, Arbitrum, Base and Polygon with the production build, as the impersonated deployer; then the DAO's actions
  * as the chain's owner; then the check. Nothing is sent to a real chain.
  *
  * Launch values: deploy/v2/mainnet-launch.json, each value it doesn't have yet taken from mainnet-stand-ins.json (said
- * in the report), so the plan's shape, gas and checks are known before the DAO exists; with the real deploy key filled
- * in (RUNBOOK L1) the escrow v2, Erc6492Deployer and factory proxy addresses printed are the real ones.
+ * in the report), so the plan's shape, gas and checks are known before the DAO exists; with the real deployer filled in
+ * the escrow v2, Erc6492Deployer and factory proxy addresses printed are the real ones.
  *
  *   npx hardhat run --build-profile production deploy/v2/dry-run.ts
  *   CHAINS=base,polygon npx hardhat run --build-profile production deploy/v2/dry-run.ts
@@ -49,10 +49,10 @@ const chains = standIns
 const profile = chains.ethereum.profile;
 const release = loadRelease({ deployer: profile.deployer });
 const report: string[] = [
-    `# Fresh mainnet stack dry run (Z19), ${new Date().toISOString().slice(0, 16)}Z (local forks, nothing sent)`,
+    `# Fresh mainnet stack dry run, ${new Date().toISOString().slice(0, 16)}Z (local forks, nothing sent)`,
     "",
     standIns
-        ? `**Stand-ins for ${missing.join(", ")}** (not in mainnet-launch.json yet): deployer \`${profile.deployer}\`${filled.deployer ? " (real, W35)" : " (stand-in)"}, timelock \`${profile.timelock}\`, DAO token \`${profile.daoToken}\`. Every address below that depends on a stand-in changes with the real value.`
+        ? `**Stand-ins for ${missing.join(", ")}** (not in mainnet-launch.json yet): deployer \`${profile.deployer}\`${filled.deployer ? " (real)" : " (stand-in)"}, timelock \`${profile.timelock}\`, DAO token \`${profile.daoToken}\`. Every address below that depends on a stand-in changes with the real value.`
         : `Launch values from mainnet-launch.json: deployer \`${profile.deployer}\`, timelock \`${profile.timelock}\`, DAO token \`${profile.daoToken}\`.`,
     "",
     `Production build: escrow v2 \`${release.escrowV2}\`, Erc6492Deployer \`${release.sigDeployer}\`, factory proxy \`${profile.factoryProxy}\` (deployer nonce ${profile.proxyNonce} on every chain).`,

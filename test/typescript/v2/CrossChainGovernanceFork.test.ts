@@ -1,5 +1,5 @@
 /**
- * @fileoverview Cross-chain governance end to end on forks (docs/v2-spec.md §15.5).
+ * @fileoverview Cross-chain governance end to end on forks.
  *
  * Runs only with ZENLAND_FORK=1 (public RPCs; every transaction happens in local forks, nothing is sent to a chain):
  *   ZENLAND_FORK=1 npx hardhat test nodejs test/typescript/v2/CrossChainGovernanceFork.test.ts
@@ -8,15 +8,16 @@
  *    alias(timelock) on Arbitrum/Base and by a fresh FxGovernanceReceiver on Polygon.
  * 2. The builder (deploy/governance/crossChain.ts) makes one proposal: on each chain set sellerAcceptTime and the fee
  *    treasury (Polygon: both in one batch).
- * 3. On an Ethereum fork, a real timelock (the old DAO's, standing in for the new one, Z19) schedules it, waits its 3 h delay and executes it with the executor's ETH.
+ * 3. On an Ethereum fork, a real timelock (the first Zenland DAO's) schedules it, waits its 3 h delay and
+ *    executes it with the executor's ETH.
  * 4. From the real bridge events of that transaction: Arbitrum's MessageDelivered/InboxMessageDelivered, Base's
  *    TransactionDeposited, Polygon's StateSynced, the test checks the L2 sender each bridge reports and replays the
  *    message on its fork: Arbitrum and Base as that sender with the message's gas limit; Polygon through the real
  *    StateReceiver.commitState (Bor's system address) → real FxChild → receiver.
  * 5. The targets' values change; anyone else is refused, including a message someone else sends through FxRoot.
  *
- * Not covered locally: ArbOS's own ticket redeem and the OP deposit transaction type. Step 8 rehearses those on
- * Arbitrum Sepolia and Base Sepolia.
+ * Not covered locally: ArbOS's own ticket redeem and the OP deposit transaction type. deploy/v2/rehearsal.ts ran
+ * those on Arbitrum Sepolia and Base Sepolia.
  */
 
 import { describe, it } from "node:test";
@@ -44,8 +45,8 @@ import { BRIDGE, buildProposal as buildWith, type ProposalInput } from "../../..
 import { TIMELOCK, TIMELOCK_ALIAS } from "../../../deploy/v2/config.ts";
 
 /**
- * The new DAO's timelock (Z19) doesn't exist yet, so the old DAO's real TimelockController on Ethereum stands in for
- * it: the builder is given it as the launch timelock. What is tested (the bridges, the senders they report, the
+ * The first Zenland DAO's real TimelockController on Ethereum stands in for the current one: the builder is given it as
+ * the launch timelock. What is tested (the bridges, the senders they report, the
  * receiver) doesn't depend on which timelock it is.
  */
 const buildProposal = (input: ProposalInput) => buildWith(input, { timelock: TIMELOCK });
@@ -74,7 +75,7 @@ const FX_ROOT_ABI = parseAbi(["function sendMessageToChild(address _receiver, by
 
 type Conn = Awaited<ReturnType<typeof hre.network.connect>>;
 
-/** Factory proxy + FeeManager on an L2 fork, as step 2c will deploy them, owned by `owner`. */
+/** Factory proxy + FeeManager on an L2 fork, as deploy/v2 deploys them, owned by `owner`. */
 async function deployZenland(conn: Conn, owner: Address) {
     const { viem } = conn;
     const [deployer] = await viem.getWalletClients();
@@ -173,7 +174,7 @@ async function commitState(polygon: Conn, data: Hex) {
     return { stateId: next, success: committed.args.success as boolean };
 }
 
-describe("Cross-chain governance on forks (spec §15)", { skip: !RUN && "set ZENLAND_FORK=1" }, function () {
+describe("Cross-chain governance on forks", { skip: !RUN && "set ZENLAND_FORK=1" }, function () {
     it("the real timelock's proposal reaches Arbitrum, Base and Polygon, and nobody else's does", async function () {
         const arbitrum = await hre.network.connect("arbitrumFork");
         const base = await hre.network.connect("baseFork");

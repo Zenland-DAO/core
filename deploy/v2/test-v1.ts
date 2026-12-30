@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Sepolia copy of mainnet's v1 Zenland stack, owned by the test Zenland DAO (v2-plan step T2, Z16), so
- * the v2 upgrade on Sepolia is the test DAO's vote (step T3), as it will be on mainnet.
+ * @fileoverview Sepolia copy of mainnet's v1 Zenland stack, owned by the test Zenland DAO, so that
+ * the v1 → v2 upgrade path can be run on Sepolia as a vote of the test DAO.
  *
  *   node deploy/v2/test-v1.ts plan                                            read-only: mainnet's values, what is left
  *   DEPLOYER_KEY_FILE=<testnet deploy key json> node deploy/v2/test-v1.ts send [--rpc <anvil fork of Sepolia>]
  *   node deploy/v2/test-v1.ts check [--rpc <url>]                             read-only: every value against mainnet
  *
- * Then Ethereum's v2 path runs on top of it: `node deploy/v2/send.ts sepolia` (config.ts TESTNET_CHAINS).
+ * Then the v2 upgrade path runs on top of it: `node deploy/v2/send.ts sepolia` (config.ts TESTNET_CHAINS).
  *
  * Rules this file encodes:
  * - **Mainnet's exact bytes.** Each contract's creation code is taken from its mainnet creating transaction
@@ -20,7 +20,7 @@
  * - **Mainnet's settings, read live:** seller accept time, agent response time, semver "1.0.0", the registry's six
  *   parameters, the fee config (mainnet USDC's config for Circle's Sepolia USDC). FeeManager treasury = test timelock.
  * - **Ends as on mainnet:** FeeManager, AgentRegistry and factory owned by the test timelock; the deploy key keeps
- *   nothing. The registry's DAO token is the test ZEN of step T1.
+ *   nothing. The registry's DAO token is the test DAO's tZEN.
  * - Only Sepolia; the testnet deploy key never signs on a mainnet chain. Resumable from the live nonce: nothing else
  *   may be sent from the key before this is complete. Record: deploy/deployments/<TESTNET.deploymentsDir>/sepolia-v1.json.
  */

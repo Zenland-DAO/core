@@ -1,6 +1,5 @@
 /**
- * @fileoverview The testnet launch (v2-plan T2/T2b, Z16, Z17): config.ts's TESTNET profile, the mainnet planner run with it, and
- * test-v1.ts's copy of mainnet's v1 stack. No network: synthetic chain states and a synthetic MainnetV1.
+ * @fileoverview The testnet launch: config.ts's TESTNET profile, the mainnet planner run with it, and test-v1.ts's copy of mainnet's v1 stack. No network: synthetic chain states and a synthetic MainnetV1.
  * The live stacks are read back by `node deploy/v2/check-chain.ts sepolia arbitrumSepolia baseSepolia` and
  * `node deploy/v2/test-v1.ts check`.
  */
@@ -29,7 +28,7 @@ import {
 } from "../../../deploy/v2/config.ts";
 import { SEPOLIA_BRIDGE, buildProposal, l1ToL2Alias } from "../../../deploy/governance/crossChain.ts";
 import { GAS_MARGIN_PERCENT, senderFor } from "../../../deploy/v2/govern.ts";
-import { DEFAULT_URLS, proposalPaths, step9Input, type L2Action } from "../../../deploy/v2/proposal.ts";
+import { DEFAULT_URLS, proposalPaths, upgradeProposalInput, type L2Action } from "../../../deploy/v2/proposal.ts";
 import { TEST_DEPLOYER } from "../../../deploy/v2/testnet.ts";
 import { CREATEX_ABI, buildPlan } from "../../../deploy/v2/plan.ts";
 import { createAddress, createXSalt, loadRelease } from "../../../deploy/v2/release.ts";
@@ -53,7 +52,7 @@ const MAINNET_V1: MainnetV1 = {
     usdcFee: { minimum: 1_000_000n, feeBps: 100n, minFee: 500_000n, maxFee: 50_000_000n },
 };
 
-describe("testnet launch profile (config.ts TESTNET, v2-plan T2)", () => {
+describe("testnet launch profile (config.ts TESTNET)", () => {
     it("is the deploy key's nonces and the test DAO, never mainnet's", () => {
         assert.equal(TESTNET.factoryProxy, createAddress(FACTORY_PROXY_NONCE, TESTNET_DEPLOYER));
         assert.equal(TESTNET.ethereum.feeManager, createAddress(29, TESTNET_DEPLOYER));
@@ -65,7 +64,7 @@ describe("testnet launch profile (config.ts TESTNET, v2-plan T2)", () => {
         assert.equal(TESTNET.ethereum.daoToken, TEST_DAO.token);
         assert.notEqual(TESTNET_DEPLOYER, DEPLOYER);
         assert.notEqual(TESTNET.factoryProxy, FACTORY_PROXY);
-        // The third testnet launch (Z18): new deploy key and test DAO 3, so nothing collides with the earlier ones.
+        // The third testnet launch: its own deploy key and test DAO 3, so nothing collides with the earlier ones.
         for (const old of [TESTNET_1, TESTNET_2]) {
             assert.notEqual(TESTNET_DEPLOYER, old.deployer);
             assert.notEqual(TESTNET.factoryProxy, createAddress(FACTORY_PROXY_NONCE, old.deployer));
@@ -106,7 +105,7 @@ describe("testnet launch profile (config.ts TESTNET, v2-plan T2)", () => {
         for (const t of plan.txs.filter((t) => t.kind === "filler")) assert.equal(t.to, TESTNET_DEPLOYER);
     });
 
-    it("Sepolia: Ethereum's 4 transactions after the v1 copy, then the same DAO actions as mainnet's step 9", () => {
+    it("Sepolia: Ethereum's 4 transactions after the v1 copy, then the same DAO actions", () => {
         const chain = TESTNET_CHAINS.sepolia;
         const plan = buildPlan(state(chain, { nonce: TESTNET_V1_NONCES, proxy: { hasCode: true } }), chain, release);
         assert.deepEqual(plan.txs.map((t) => t.nonce), [44, 45, 46, 47]);
@@ -115,7 +114,7 @@ describe("testnet launch profile (config.ts TESTNET, v2-plan T2)", () => {
             plan.daoActions.map((a) => [a.target, a.signature]),
             [
                 [TESTNET.factoryProxy, "upgradeToAndCall(address,bytes)"],
-                [TESTNET.factoryProxy, "registerImplementation(uint256,address)"], // D23: no migrateToV2
+                [TESTNET.factoryProxy, "registerImplementation(uint256,address)"], // a plain upgrade, no migration call
                 [TESTNET.factoryProxy, "setImplementationSemver(uint256,string)"],
                 [createAddress(47, TESTNET_DEPLOYER), "setMinStablecoinStake(uint256)"],
             ],
@@ -154,7 +153,7 @@ describe("test-v1.ts: Sepolia copy of mainnet's v1", () => {
     });
 });
 
-describe("T3: the test DAO's v2 proposal (proposal.ts / govern.ts --chain sepolia)", () => {
+describe("the test DAO's v2 proposal (proposal.ts / govern.ts --chain sepolia)", () => {
     const opts = { zip: 3, ...DEFAULT_URLS };
     const deployedSepolia = () =>
         buildPlan(
@@ -176,8 +175,8 @@ describe("T3: the test DAO's v2 proposal (proposal.ts / govern.ts --chain sepoli
         args: [2n, "2.0.0"],
     }));
 
-    it("is mainnet's step-9 proposal on the test DAO, plus the version-2 label on both L2s through the Sepolia bridges", () => {
-        const input = step9Input(deployedSepolia(), opts, TESTNET_CHAINS.sepolia, labels);
+    it("is the v1 → v2 upgrade proposal on the test DAO, plus the version-2 label on both L2s through the Sepolia bridges", () => {
+        const input = upgradeProposalInput(deployedSepolia(), opts, TESTNET_CHAINS.sepolia, labels);
         assert.equal(input.network, "sepolia");
         assert.equal(input.timelock, TEST_DAO.timelock);
         assert.equal(input.title, "ZIP-003 (test): Zenland v2 on Sepolia");
@@ -187,7 +186,7 @@ describe("T3: the test DAO's v2 proposal (proposal.ts / govern.ts --chain sepoli
         assert.deepEqual(p.governor.targets, [
             TESTNET.factoryProxy,
             TESTNET.factoryProxy,
-            TESTNET.factoryProxy, // D23: registerImplementation(2) after the plain upgrade
+            TESTNET.factoryProxy, // registerImplementation(2) after the plain upgrade
             createAddress(47, TESTNET_DEPLOYER),
             SEPOLIA_BRIDGE.arbitrumInbox,
             SEPOLIA_BRIDGE.baseOptimismPortal,
@@ -201,14 +200,14 @@ describe("T3: the test DAO's v2 proposal (proposal.ts / govern.ts --chain sepoli
     });
 
     it("without L2 actions it is the same 4 calls as mainnet's; refuses another chain's plan or an L2 of another profile", () => {
-        const input = step9Input(deployedSepolia(), opts, TESTNET_CHAINS.sepolia);
+        const input = upgradeProposalInput(deployedSepolia(), opts, TESTNET_CHAINS.sepolia);
         assert.equal(input.actions.length, 4);
-        assert.throws(() => step9Input(deployedSepolia(), opts), /upgrade chain/); // a Sepolia plan is not Ethereum's
-        assert.throws(() => step9Input(deployedSepolia(), opts, TESTNET_CHAINS.sepolia, [{ ...labels[0], chain: V1_CHAINS.arbitrum }]), /not a new chain/);
-        assert.throws(() => step9Input(deployedSepolia(), opts, TESTNET_CHAINS.sepolia, [{ ...labels[0], chain: TESTNET_CHAINS.sepolia }]), /not a new chain/);
+        assert.throws(() => upgradeProposalInput(deployedSepolia(), opts), /upgrade chain/); // a Sepolia plan is not Ethereum's
+        assert.throws(() => upgradeProposalInput(deployedSepolia(), opts, TESTNET_CHAINS.sepolia, [{ ...labels[0], chain: V1_CHAINS.arbitrum }]), /not a new chain/);
+        assert.throws(() => upgradeProposalInput(deployedSepolia(), opts, TESTNET_CHAINS.sepolia, [{ ...labels[0], chain: TESTNET_CHAINS.sepolia }]), /not a new chain/);
     });
 
-    it("govern.ts: on the testnet the run's voting key proposes and votes, the test key queues and executes (Z17)", () => {
+    it("govern.ts: on the testnet the test voting key proposes and votes, the test key queues and executes", () => {
         const s = TESTNET_CHAINS.sepolia;
         assert.deepEqual(senderFor(s, "propose"), { from: TEST_VOTER, keyEnv: "TESTNET_VOTER_KEY_FILE" });
         assert.deepEqual(senderFor(s, "vote"), { from: TEST_VOTER, keyEnv: "TESTNET_VOTER_KEY_FILE" });
@@ -216,9 +215,9 @@ describe("T3: the test DAO's v2 proposal (proposal.ts / govern.ts --chain sepoli
         assert.deepEqual(senderFor(s, "execute"), { from: TEST_DEPLOYER, keyEnv: "TESTNET_KEY_FILE" });
         for (const cmd of ["propose", "vote", "queue", "execute"] as const) assert.deepEqual(senderFor(V1_CHAINS.ethereum, cmd), { from: DEPLOYER, keyEnv: "DEPLOYER_KEY_FILE" });
         assert.equal(TESTNET.proposer, TEST_VOTER);
-        assert.notEqual(TEST_VOTER, LARGEST_V1_HOLDER); // a real holder's address signs nothing in the test (Z17)
-        assert.match(proposalPaths("sepolia").json.pathname, /out\/step9-proposal\.sepolia\.json$/);
-        assert.match(proposalPaths("ethereum").json.pathname, /out\/step9-proposal\.json$/); // the runbook's file
+        assert.notEqual(TEST_VOTER, LARGEST_V1_HOLDER); // a real holder's address signs nothing on the testnet
+        assert.match(proposalPaths("sepolia").json.pathname, /out\/upgrade-proposal\.sepolia\.json$/);
+        assert.match(proposalPaths("ethereum").json.pathname, /out\/upgrade-proposal\.json$/);
         assert.ok(GAS_MARGIN_PERCENT >= 150n, "a Base deposit inside execute needs gas above the estimate");
     });
 });

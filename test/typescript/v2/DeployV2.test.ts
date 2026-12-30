@@ -1,6 +1,6 @@
 /**
- * @fileoverview Step 2c deploy tooling (deploy/v2): the planner's rules on synthetic chain states, the CreateX salt,
- * the per-chain config (Z9, Z10, Z13), and the executor's guards with stub clients. No network.
+ * @fileoverview The deploy tooling (deploy/v2): the planner's rules on synthetic chain states, the CreateX salt,
+ * the per-chain config, and the executor's guards with stub clients. No network.
  * The real chains are exercised by DeployV2Fork.test.ts (ZENLAND_FORK=1) and `deploy/v2/dry-run.ts`.
  */
 
@@ -23,7 +23,7 @@ import { ExecutionStopped, executePlan } from "../../../deploy/v2/execute.ts";
 import { CREATEX_ABI, PlanRefused, buildPlan, type Plan } from "../../../deploy/v2/plan.ts";
 import { createAddress, createXAddress, createXSalt, loadRelease } from "../../../deploy/v2/release.ts";
 import type { ChainState } from "../../../deploy/v2/state.ts";
-import { DEFAULT_URLS, Step9Refused, proposalId, step9Input } from "../../../deploy/v2/proposal.ts";
+import { DEFAULT_URLS, UpgradeProposalRefused, proposalId, upgradeProposalInput } from "../../../deploy/v2/proposal.ts";
 import { buildProposal } from "../../../deploy/governance/crossChain.ts";
 import { SendRefused, assertLocalRpc, deploymentRecord, loadDeployerAccount } from "../../../deploy/v2/send.ts";
 import { argsModule, constructorArgsFromTx } from "../../../deploy/v2/verify-args.ts";
@@ -52,7 +52,7 @@ function proxyInit(plan: Plan) {
     return { impl, fn: call.functionName, args: call.args as [Address, Address, Address, bigint] };
 }
 
-describe("deploy/v2 config (Z9, Z10, Z13, spec §10)", () => {
+describe("deploy/v2 config", () => {
     it("every address is checksummed and the proxy is the deployer's nonce-33 CREATE", () => {
         for (const c of Object.values(V1_CHAINS)) for (const t of c.tokens) assert.equal(getAddress(t.address), t.address, t.symbol);
         for (const a of [DEPLOYER, FACTORY_PROXY, CREATEX, ...Object.values(ETHEREUM_EXISTING)]) assert.equal(getAddress(a), a);
@@ -166,7 +166,7 @@ describe("deploy/v2 planner", () => {
         assert.deepEqual(reg.args, [TIMELOCK, ETHEREUM_EXISTING.daoToken, ETHEREUM_EXISTING.feeManager]);
         const up = plan.daoActions[0];
         assert.equal(up.signature, "upgradeToAndCall(address,bytes)");
-        assert.deepEqual(up.args, [createAddress(125), "0x"]); // D23: no migrateToV2, a plain upgrade
+        assert.deepEqual(up.args, [createAddress(125), "0x"]); // a plain upgrade, no migration call
         // The new registry gets the v1 registry's live minimum ($10), the only value that differs from its constructor.
         assert.deepEqual(plan.daoActions.slice(1).map((a) => [a.target, a.signature, a.args]), [
             [FACTORY_PROXY, "registerImplementation(uint256,address)", [2n, release.escrowV2]],
@@ -175,11 +175,11 @@ describe("deploy/v2 planner", () => {
         ]);
     });
 
-    it("step 9: the proposal is built only once the deployer's part is on chain, from the plan's DAO actions", () => {
+    it("the upgrade proposal is built only once the deployer's part is on chain, from the plan's DAO actions", () => {
         const opts = { zip: 3, ...DEFAULT_URLS };
         const before = buildPlan(fresh(V1_CHAINS.ethereum, { nonce: 123, proxy: { hasCode: true } }), V1_CHAINS.ethereum, release);
-        assert.throws(() => step9Input(before, opts), /4 transaction\(s\) left from nonce 123/);
-        assert.throws(() => step9Input(buildPlan(fresh(V1_CHAINS.base, { nonce: 3 }), V1_CHAINS.base, release), opts), Step9Refused);
+        assert.throws(() => upgradeProposalInput(before, opts), /4 transaction\(s\) left from nonce 123/);
+        assert.throws(() => upgradeProposalInput(buildPlan(fresh(V1_CHAINS.base, { nonce: 3 }), V1_CHAINS.base, release), opts), UpgradeProposalRefused);
 
         const deployed = fresh(V1_CHAINS.ethereum, {
             nonce: 127,
@@ -191,14 +191,14 @@ describe("deploy/v2 planner", () => {
         });
         const plan = buildPlan(deployed, V1_CHAINS.ethereum, release);
         assert.equal(plan.txs.length, 0);
-        const input = step9Input(plan, opts);
+        const input = upgradeProposalInput(plan, opts);
         assert.equal(input.title, "ZIP-003: Zenland v2 on Ethereum");
         for (const a of [createAddress(125), createAddress(126), release.escrowV2, release.sigDeployer, DEFAULT_URLS.auditUrl]) {
             assert.ok(input.summary!.includes(a), a);
         }
         assert.match(input.summary!, /at least \$10 in a stablecoin and 100 ZEN/);
-        const p = buildProposal(input, { timelock: TIMELOCK }); // the retired profile's own (old) timelock, not the launch file's
-        // upgrade, registerImplementation(2) (D23: a v1 proxy has no version 2 yet), semver, registry minimum
+        const p = buildProposal(input, { timelock: TIMELOCK }); // the retired profile's own timelock (the first DAO's), not the launch file's
+        // upgrade, registerImplementation(2) (a v1 proxy has no version 2 yet), semver, registry minimum
         assert.deepEqual(p.governor.targets, [FACTORY_PROXY, FACTORY_PROXY, FACTORY_PROXY, createAddress(126)]);
         assert.deepEqual(p.governor.values, [0n, 0n, 0n, 0n]);
         assert.equal(p.executeValueWei, 0n);
@@ -315,14 +315,14 @@ describe("deploy/v2 executor guards", () => {
         assert.equal(s.sent.length, 0);
     });
 
-    it("sends nothing from a deployer with code (EIP-7702 delegation, audit AU5-N2)", async () => {
+    it("sends nothing from a deployer with code (EIP-7702 delegation)", async () => {
         const s = stubs({ code: (a) => (a === DEPLOYER ? "0xef0100aabbccddeeff00112233445566778899aabbcc" : undefined) });
         await assert.rejects(executePlan(plan, s), /has code/);
         assert.equal(s.sent.length, 0);
     });
 });
 
-describe("deploy/v2 send.ts (the launch's broadcasting command)", () => {
+describe("deploy/v2 send.ts (the command that deploys)", () => {
     const dir = mkdtempSync(join(tmpdir(), "zl-send-"));
     // anvil's account 0: a well-known test key, not the deployer.
     const OTHER_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
@@ -367,7 +367,7 @@ describe("deploy/v2 send.ts (the launch's broadcasting command)", () => {
     });
 });
 
-describe("deploy/v2 verify-args.ts (Etherscan verification after the launch deploy)", () => {
+describe("deploy/v2 verify-args.ts (Etherscan verification)", () => {
     it("decodes every planned deploy on all 4 chains back to its contract and constructor arguments", () => {
         const states = {
             ethereum: fresh(V1_CHAINS.ethereum, { nonce: 123, proxy: { hasCode: true } }),
@@ -406,7 +406,7 @@ describe("deploy/v2 verify-args.ts (Etherscan verification after the launch depl
     });
 });
 
-describe("deploy/v2 govern.ts (the step-9 proposal's governor calls)", () => {
+describe("deploy/v2 govern.ts (a proposal's governor calls)", () => {
     it("allows each call only in its proposal state", () => {
         // OpenZeppelin ProposalState: 0 Pending, 1 Active, 2 Canceled, 3 Defeated, 4 Succeeded, 5 Queued, 6 Expired, 7 Executed.
         assert.equal(allowedIn("propose", undefined), null);

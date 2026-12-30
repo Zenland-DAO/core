@@ -1,22 +1,22 @@
 /**
  * @fileoverview The deployer's transactions for one chain, from what state.ts found (pure, no network).
  *
- * New chain ("fresh"; every mainnet chain since Z19), from the deployer's live nonce N:
+ * New chain ("fresh"; every mainnet chain), from the deployer's live nonce N:
  *   CreateX: Erc6492Deployer, escrow v2  →  Polygon: FxGovernanceReceiver(FxChild, timelock)  →  FeeManager or
- *   FeeManagerV2 (the profile's; Z21) (deployer, treasury = owner)  →  addWhitelistedToken per token  →
+ *   FeeManagerV2 (the profile's) (deployer, treasury = owner)  →  addWhitelistedToken per token  →
  *   transferOwnership(owner)  →  EscrowFactoryV2(sigDeployer)  →  Ethereum (`agentRegistry`): AgentRegistryV2(timelock,
  *   DAO token, that FeeManager)  →  empty self-transfers up to the profile's proxy nonce  →  at it: ERC1967Proxy(
  *   factoryImpl, initializeFresh(feeManager, owner, escrowV2, accept time)) = the profile's factory proxy, deployed and
- *   initialised in one transaction (no CPIMP window, spec §10).
- * Ethereum ("upgrade", superseded by Z19: the live factory is never upgraded; kept for the testnet stacks): CreateX
+ *   initialised in one transaction, so nobody can initialise it first.
+ * Chain with a v1 proxy ("upgrade"; only the testnet stacks, the mainnet v1 factory is never upgraded): CreateX
  *   Erc6492Deployer + escrow v2, EscrowFactoryV2(sigDeployer), AgentRegistryV2(timelock, DAO token, FeeManager); the
- *   upgrade (+ registerImplementation(2) on a v1 proxy) and the registry's launch values are DAO actions (`daoActions`, step 9's
- *   proposal, built by proposal.ts once the deployer's part is on chain).
+ *   upgrade (+ registerImplementation(2) on a v1 proxy) and the registry's launch values are DAO actions (`daoActions`),
+ *   put into a proposal by proposal.ts once the deployer's part is on chain.
  *
  * Refusals (throw, nothing planned): launch values missing (mainnet-launch.json); wrong chain id; CreateX code hash
- * differs; on a new chain the nonce passed the proxy nonce without the proxy (address lost: spec §10's CreateX fallback
- * is a spec change); not enough nonces left before it; a FeeManager already owned by the DAO with a token missing
- * (only the DAO can add it); "upgrade": the proxy's version 2 is another escrow than this build's (AU14-N1).
+ * differs; on a new chain the nonce passed the proxy nonce without the proxy (that address is lost for good there); not
+ * enough nonces left before it; a FeeManager already owned by the DAO with a token missing (only the DAO can add it);
+ * "upgrade": the proxy's version 2 is another escrow than this build's.
  */
 
 import { encodeDeployData, encodeFunctionData, getAddress, parseAbi, zeroAddress, type Address, type Hex } from "viem";
@@ -52,7 +52,7 @@ export interface PlannedTx {
     creates?: Address;
 }
 
-/** A call the DAO makes (through its bridge on L2s): input for deploy/governance/build-proposal.ts in step 9. */
+/** A call the DAO makes (through its bridge on L2s): input for deploy/governance/build-proposal.ts. */
 export interface DaoAction {
     chain: string;
     target: Address;
@@ -64,7 +64,7 @@ export interface DaoAction {
 export interface Plan {
     chain: string;
     chainId: number;
-    /** "testnet": testnet.ts's own stack (test key, no nonce-33 rule). */
+    /** "testnet": testnet.ts's own stack (test key, no fixed proxy nonce). */
     mode: ChainConfig["mode"] | "testnet";
     deployer: Address;
     /** "fresh": the deployer's nonce that is the factory proxy (execute.ts refuses anything else at or after it). */
@@ -99,7 +99,7 @@ function createX(nonce: number, label: string, id: bigint, initCode: Hex, create
     };
 }
 
-/** Deployer, proxy, timelock and Ethereum's kept contracts come from `chain.profile` (mainnet or the testnet launch). */
+/** Deployer, proxy, timelock and Ethereum's kept contracts come from `chain.profile` (mainnet or a testnet launch). */
 export function buildPlan(state: ChainState, chain: ChainConfig, release: Release): Plan {
     const { deployer: DEPLOYER, factoryProxy: FACTORY_PROXY, timelock: TIMELOCK, proxyNonce: FACTORY_PROXY_NONCE } = chain.profile;
     const ETHEREUM_EXISTING = chain.profile.ethereum!; // "upgrade" chains only
@@ -134,7 +134,7 @@ export function buildPlan(state: ChainState, chain: ChainConfig, release: Releas
     }
     if (chain.mode === "fresh" && n > FACTORY_PROXY_NONCE) {
         throw new PlanRefused(
-            `${chain.name}: deployer nonce is ${n} and there is no proxy at ${FACTORY_PROXY}: that address is lost on this chain (spec §10 fallback)`,
+            `${chain.name}: deployer nonce is ${n} and there is no proxy at ${FACTORY_PROXY}: that address is lost on this chain`,
         );
     }
     if (chain.mode === "upgrade" && !state.proxy.hasCode) throw new PlanRefused(`${chain.name}: no factory proxy at ${FACTORY_PROXY}`);
@@ -147,7 +147,7 @@ export function buildPlan(state: ChainState, chain: ChainConfig, release: Releas
         txs.push(createX(next(), "EscrowImplementationV2 = escrow version 2 (CreateX)", SALT_ID.EscrowImplementationV2, release.EscrowImplementationV2.bytecode, release.escrowV2, DEPLOYER));
     }
 
-    // 2. Polygon: the receiver first, it is the FeeManager's treasury and the factory's owner (spec §15.1).
+    // 2. Polygon: the receiver first, it is the FeeManager's treasury and the factory's owner.
     if (chain.owner === "fx-receiver" && !receiver) {
         const nonce = next();
         receiver = createAddress(nonce);
@@ -218,7 +218,7 @@ export function buildPlan(state: ChainState, chain: ChainConfig, release: Releas
         });
     }
 
-    // 5. Ethereum: AgentRegistryV2, owned by the timelock from its constructor (spec §14), with this chain's FeeManager.
+    // 5. Ethereum: AgentRegistryV2, owned by the timelock from its constructor, with this chain's FeeManager.
     if (deploysRegistry(chain) && !registryV2) {
         const nonce = next();
         registryV2 = createAddress(nonce);
@@ -231,7 +231,7 @@ export function buildPlan(state: ChainState, chain: ChainConfig, release: Releas
         });
     }
 
-    // 6. New chains: burn nonces up to 32, then the proxy at exactly 33.
+    // 6. New chains: use up the nonces before the proxy nonce, then the proxy at exactly that nonce.
     if (chain.mode === "fresh") {
         if (n > FACTORY_PROXY_NONCE) {
             throw new PlanRefused(`${chain.name}: ${txs.length} transactions needed from nonce ${state.nonce}, but the proxy must be at nonce ${FACTORY_PROXY_NONCE}`);
@@ -262,17 +262,17 @@ export function buildPlan(state: ChainState, chain: ChainConfig, release: Releas
     function finish(): Plan {
         const daoActions: DaoAction[] = [];
         if (chain.mode === "upgrade") {
-            // D23: the factory is fresh-only, so there is no migrateToV2; a proxy with v1 storage takes the code by a
-            // plain upgrade (slots kept, spec §9) and, if it never had version 2, the DAO registers escrow v2 next.
-            // Z19 (v2-plan): the live Ethereum factory is never upgraded; this path is kept for the testnet stacks.
+            // The factory has no migration function: a proxy with v1 storage takes the code by a plain upgrade (every
+            // storage slot keeps its place) and, if it never had version 2, the DAO registers escrow v2 next.
+            // Only testnet stacks use this path: the mainnet v1 factory is never upgraded.
             daoActions.push({
                 chain: chain.name,
                 target: FACTORY_PROXY,
                 signature: "upgradeToAndCall(address,bytes)",
                 args: [factoryImpl, "0x"],
-                why: "factory → this build (spec §6.4, D23)",
+                why: "factory → this build",
             });
-            // AU14-N1: decide by what version 2 is, not by `_initialized` (a v1 owner may have registered it already).
+            // Decide by what version 2 is, not by `_initialized`: a v1 owner may have registered it already.
             const v2 = state.proxy.version2;
             if (v2 && v2 !== zeroAddress && getAddress(v2) !== getAddress(release.escrowV2)) {
                 throw new PlanRefused(`${chain.name}: the factory's version 2 is ${v2}, not this build's escrow v2 ${release.escrowV2}: the DAO must decide`);
@@ -331,7 +331,7 @@ export function buildPlan(state: ChainState, chain: ChainConfig, release: Releas
     }
 }
 
-/** One line per transaction, for people (print-plan.ts, dry-run.ts, STATUS). */
+/** One line per transaction, for people (print-plan.ts, dry-run.ts). */
 export function formatPlan(plan: Plan): string {
     const lines = [
         `${plan.chain} (chain ${plan.chainId}), deployer ${plan.deployer}, nonce now ${plan.startNonce}: ${plan.txs.length} transactions`,

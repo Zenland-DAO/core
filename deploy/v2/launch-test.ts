@@ -1,32 +1,31 @@
 #!/usr/bin/env node
 /**
- * @fileoverview v2-plan F3 (owner OK 2026-12-22): the Z19 mainnet launch (runbook L2–L7) rehearsed on Sepolia,
- * Arbitrum Sepolia and Base Sepolia. Testnets only, test keys only.
+ * @fileoverview The launch test: mainnet's whole launch (a DAO made with DAOLand, the fresh stack, the DAO's first proposal)
+ * done on Sepolia, Arbitrum Sepolia and Base Sepolia. Testnets only, test keys only. It has been run; the records are in
+ * deploy/deployments/testnet-launch-test/.
  *
- *   node deploy/v2/f3.ts dao plan                                         # read-only: DAOLand's factory, the DAO to be
- *   F3_CREATOR_KEY_FILE=<creator key> node deploy/v2/f3.ts dao send       # L2: createDAO on DAOLand's toolkit factory
- *   node deploy/v2/f3.ts dao check                                        # L2's read-back (roles, delay, quorum, supply)
- *   node deploy/v2/f3.ts dao fill                                         # writes timelock/governor/daoToken into testnet-f3-launch.json
- *   DEPLOYER_KEY_FILE=<f3 deploy key> node deploy/v2/send.ts <sepoliaF3|arbitrumSepoliaF3|baseSepoliaF3>   # L4, L6
- *   node deploy/v2/f3.ts proposal --zip <n>                               # L7 → out/f3-proposal.sepolia.{json,md}
- *   node deploy/v2/govern.ts <state|propose|vote|queue|execute> --chain sepoliaF3 --file deploy/v2/out/f3-proposal.sepolia.json
- *   node deploy/v2/check-chain.ts sepoliaF3 arbitrumSepoliaF3 baseSepoliaF3                                 # 0 pending after L7
+ *   node deploy/v2/launch-test.ts dao plan                                # read-only: DAOLand's factory, the DAO to be
+ *   LAUNCH_TEST_CREATOR_KEY_FILE=<creator key> node deploy/v2/launch-test.ts dao send   # createDAO on DAOLand's toolkit factory
+ *   node deploy/v2/launch-test.ts dao check                               # reads the DAO back (roles, delay, quorum, supply)
+ *   node deploy/v2/launch-test.ts dao fill                                # writes timelock/governor/daoToken into testnet-launch-test.json
+ *   DEPLOYER_KEY_FILE=<deploy key> node deploy/v2/send.ts <sepoliaLaunchTest|arbitrumSepoliaLaunchTest|baseSepoliaLaunchTest>
+ *   node deploy/v2/launch-test.ts proposal --zip <n>                      # → out/launch-test-proposal.sepolia.{json,md}
+ *   node deploy/v2/govern.ts <state|propose|vote|queue|execute> --chain sepoliaLaunchTest --file deploy/v2/out/launch-test-proposal.sepolia.json
+ *   node deploy/v2/check-chain.ts sepoliaLaunchTest arbitrumSepoliaLaunchTest baseSepoliaLaunchTest   # 0 pending once the bridges delivered
  *
  * Fork rehearsal: `dao send --dry-run --rpc <anvil fork of Sepolia>` (impersonates the creator), `send.ts <chain>
  * --dry-run --rpc <anvil>`, `proposal --zip <n> --rpc-<chain> <anvil> …`, then govern.ts with `--dry-run --rpc <anvil>`.
  *
  * Rules this file encodes:
  * - Sepolia only for the DAO, and only DAOLand's toolkit factory whose implementations are the ones below (read from
- *   the factory before anything is sent); only from F3_CREATOR (config.ts); one DAO per creator (a second `send`
+ *   the factory before anything is sent); only from LAUNCH_TEST_CREATOR (config.ts); one DAO per creator (a second `send`
  *   refuses: the launch file points at the first).
- * - The DAO's settings are F3_DAO: DAOLand's defaults for a solo founder (1 % creator share = threshold = quorum, by
- *   design) with the fast test timings of Z18 (60 s delay, 300 s vote,
- *   60 s timelock), 100 M supply as today's ZEN.
- * - `dao check` is runbook L2's read-back; `dao fill` writes the launch file only when every check passes and never
- *   overwrites a different value.
+ * - The DAO's settings are LAUNCH_TEST_DAO: DAOLand's defaults for a solo founder (1 % creator share = threshold =
+ *   quorum, by design) with fast test timings (60 s delay, 300 s vote, 60 s timelock) and a 100 M supply.
+ * - `dao fill` writes the launch file only when every check of `dao check` passes and never overwrites a different value.
  * - `proposal` takes the DAO actions from each chain's own plan (plan.ts: semver label on the 3 factories, the
- *   registry's $10 minimum on Sepolia), refuses unless every stack is deployed and owned by the F3 timelock or its
- *   alias, simulates each call from that owner on its chain (a failed Base deposit can't be replayed), and checks the
+ *   registry's $10 minimum on Sepolia), refuses unless every stack is deployed and owned by the test DAO's timelock or
+ *   its alias, simulates each call from that owner on its chain (a failed Base deposit can't be replayed), and checks the
  *   governor's own `hashProposal`.
  */
 
@@ -50,14 +49,14 @@ import {
     type PublicClient,
 } from "viem";
 import { buildProposal, proposalToJson, type Proposal } from "../governance/crossChain.ts";
-import { F3, F3_CHAINS, F3_CREATOR, F3_LAUNCH_FILE, MAINNET_CHAIN_IDS, type ChainConfig, type F3ChainName } from "./config.ts";
+import { LAUNCH_TEST, LAUNCH_TEST_CHAINS, LAUNCH_TEST_CREATOR, LAUNCH_TEST_FILE, MAINNET_CHAIN_IDS, type ChainConfig, type LaunchTestChainName } from "./config.ts";
 import { buildPlan, type DaoAction } from "./plan.ts";
 import { GOVERNOR_ABI, builderChain, proposalId } from "./proposal.ts";
 import { loadRelease, type Release } from "./release.ts";
 import { SendRefused, assertLocalRpc, loadDeployerAccount } from "./send.ts";
 import { readChainState } from "./state.ts";
 
-/** DAOLand's toolkit on Sepolia (dao-hub step R5, deployed 2026-12-21, block 12384350). */
+/** DAOLand's toolkit on Sepolia (deployed 2026-12-21, block 12384350). */
 export const DAOLAND_SEPOLIA = {
     factory: "0xb07D4592B9D3fC54cbbb92F43018F5968C186786",
     tokenImplementation: "0x715bb16880c5BC9cB9AE24F8762F7147Ab442712",
@@ -67,8 +66,11 @@ export const DAOLAND_SEPOLIA = {
 
 const E18 = 10n ** 18n;
 
-/** The F3 test DAO's settings (DAOFactory.CreateDAOParams). */
-export const F3_DAO = {
+/**
+ * The test DAO's settings (DAOFactory.CreateDAOParams). The names are the ones on chain: the DAO exists, so `dao check`
+ * compares with exactly these.
+ */
+export const LAUNCH_TEST_DAO = {
     daoName: "Zenland DAO (F3 test)",
     tokenName: "Zenland F3 Test",
     tokenSymbol: "tZENF3",
@@ -123,10 +125,10 @@ const ROLE = {
 
 const same = (a?: string | null, b?: string | null) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 const client = (rpc: string) => createPublicClient({ transport: http(rpc) }) as PublicClient;
-const SEPOLIA = F3_CHAINS.sepoliaF3;
-const CHAIN_NAMES = Object.keys(F3_CHAINS) as F3ChainName[];
-export const F3_PROPOSAL = new URL("./out/f3-proposal.sepolia.json", import.meta.url);
-const F3_MD = new URL("./out/f3-proposal.sepolia.md", import.meta.url);
+const SEPOLIA = LAUNCH_TEST_CHAINS.sepoliaLaunchTest;
+const CHAIN_NAMES = Object.keys(LAUNCH_TEST_CHAINS) as LaunchTestChainName[];
+export const LAUNCH_TEST_PROPOSAL = new URL("./out/launch-test-proposal.sepolia.json", import.meta.url);
+const LAUNCH_TEST_MD = new URL("./out/launch-test-proposal.sepolia.md", import.meta.url);
 
 export interface DaoAddresses {
     token: Address;
@@ -134,7 +136,7 @@ export interface DaoAddresses {
     governor: Address;
 }
 
-/** One line of L2's read-back. */
+/** One line of `dao check`. */
 export interface Check {
     ok: boolean;
     what: string;
@@ -150,11 +152,11 @@ export interface DaoReads {
     token: { name: string; symbol: string; totalSupply: bigint; creatorBalance: bigint; treasuryBalance: bigint; creatorVotes: bigint; creatorDelegate: Address };
 }
 
-/** Runbook L2's read-back against F3_DAO. Pure. */
+/** The DAO as read back, compared with LAUNCH_TEST_DAO. Pure. */
 export function daoChecks(r: DaoReads, factory: Address = DAOLAND_SEPOLIA.factory): Check[] {
     const c: Check[] = [];
     const add = (ok: boolean, what: string, value: unknown) => c.push({ ok, what, value: String(value) });
-    const creatorShare = (F3_DAO.totalSupply * BigInt(F3_DAO.creatorShareBps)) / 10_000n;
+    const creatorShare = (LAUNCH_TEST_DAO.totalSupply * BigInt(LAUNCH_TEST_DAO.creatorShareBps)) / 10_000n;
     add(r.timelock.governorProposer, "timelock: the governor has PROPOSER_ROLE", r.timelock.governorProposer);
     add(r.timelock.governorCanceller, "timelock: the governor has CANCELLER_ROLE", r.timelock.governorCanceller);
     add(r.timelock.anyoneExecutes, "timelock: anyone executes (EXECUTOR_ROLE of address 0)", r.timelock.anyoneExecutes);
@@ -162,20 +164,20 @@ export function daoChecks(r: DaoReads, factory: Address = DAOLAND_SEPOLIA.factor
     add(!r.timelock.factoryAdmin, "timelock: DAOLand's factory is not admin", r.timelock.factoryAdmin);
     add(!r.timelock.creatorAdmin, "timelock: the creator is not admin", r.timelock.creatorAdmin);
     add(!r.timelock.creatorProposer, "timelock: the creator is not a proposer", r.timelock.creatorProposer);
-    add(r.timelock.minDelay === F3_DAO.timelockDelay, `timelock: delay ${F3_DAO.timelockDelay} s`, r.timelock.minDelay);
-    add(r.governor.name === F3_DAO.daoName, "governor: name", r.governor.name);
+    add(r.timelock.minDelay === LAUNCH_TEST_DAO.timelockDelay, `timelock: delay ${LAUNCH_TEST_DAO.timelockDelay} s`, r.timelock.minDelay);
+    add(r.governor.name === LAUNCH_TEST_DAO.daoName, "governor: name", r.governor.name);
     add(same(r.governor.token, r.dao.token), "governor: token", r.governor.token);
     add(same(r.governor.timelock, r.dao.timelock), "governor: timelock", r.governor.timelock);
-    add(r.governor.votingDelay === BigInt(F3_DAO.votingDelay), `governor: voting delay ${F3_DAO.votingDelay} s`, r.governor.votingDelay);
-    add(r.governor.votingPeriod === BigInt(F3_DAO.votingPeriod), `governor: voting period ${F3_DAO.votingPeriod} s`, r.governor.votingPeriod);
-    add(r.governor.proposalThreshold === F3_DAO.proposalThreshold, "governor: proposal threshold 1,000,000", r.governor.proposalThreshold);
-    add(r.governor.quorumNumerator === BigInt(F3_DAO.quorumPercent), `governor: quorum ${F3_DAO.quorumPercent} % of the supply`, r.governor.quorumNumerator);
+    add(r.governor.votingDelay === BigInt(LAUNCH_TEST_DAO.votingDelay), `governor: voting delay ${LAUNCH_TEST_DAO.votingDelay} s`, r.governor.votingDelay);
+    add(r.governor.votingPeriod === BigInt(LAUNCH_TEST_DAO.votingPeriod), `governor: voting period ${LAUNCH_TEST_DAO.votingPeriod} s`, r.governor.votingPeriod);
+    add(r.governor.proposalThreshold === LAUNCH_TEST_DAO.proposalThreshold, "governor: proposal threshold 1,000,000", r.governor.proposalThreshold);
+    add(r.governor.quorumNumerator === BigInt(LAUNCH_TEST_DAO.quorumPercent), `governor: quorum ${LAUNCH_TEST_DAO.quorumPercent} % of the supply`, r.governor.quorumNumerator);
     add(r.governor.clockMode === "mode=timestamp", "governor: timestamp clock", r.governor.clockMode);
     add(same(r.governor.manager, r.creator), "governor: manager = the creator", r.governor.manager);
-    add(r.token.symbol === F3_DAO.tokenSymbol && r.token.name === F3_DAO.tokenName, "token: name and symbol", `${r.token.name} (${r.token.symbol})`);
-    add(r.token.totalSupply === F3_DAO.totalSupply, "token: total supply 100,000,000", r.token.totalSupply);
+    add(r.token.symbol === LAUNCH_TEST_DAO.tokenSymbol && r.token.name === LAUNCH_TEST_DAO.tokenName, "token: name and symbol", `${r.token.name} (${r.token.symbol})`);
+    add(r.token.totalSupply === LAUNCH_TEST_DAO.totalSupply, "token: total supply 100,000,000", r.token.totalSupply);
     add(r.token.creatorBalance === creatorShare, "token: the creator holds 1 %", r.token.creatorBalance);
-    add(r.token.treasuryBalance === F3_DAO.totalSupply - creatorShare, "token: the treasury (timelock) holds the rest", r.token.treasuryBalance);
+    add(r.token.treasuryBalance === LAUNCH_TEST_DAO.totalSupply - creatorShare, "token: the treasury (timelock) holds the rest", r.token.treasuryBalance);
     add(same(r.token.creatorDelegate, r.creator) && r.token.creatorVotes === creatorShare, "token: the creator's votes are delegated to itself", r.token.creatorVotes);
     add(r.token.creatorVotes >= r.governor.proposalThreshold, "the creator alone may propose", r.token.creatorVotes);
     add(r.token.creatorVotes * 100n >= r.token.totalSupply * r.governor.quorumNumerator, "the creator alone reaches the quorum", r.token.creatorVotes);
@@ -199,14 +201,14 @@ async function assertDaoland(pc: PublicClient): Promise<void> {
 }
 
 /** The creator's DAO, if it made one. */
-export async function findDao(pc: PublicClient, creator: Address = F3_CREATOR): Promise<DaoAddresses | undefined> {
+export async function findDao(pc: PublicClient, creator: Address = LAUNCH_TEST_CREATOR): Promise<DaoAddresses | undefined> {
     const ids = await pc.readContract({ address: DAOLAND_SEPOLIA.factory, abi: DAOLAND_ABI, functionName: "getDAOIdsByCreator", args: [creator] });
     if (ids.length === 0) return undefined;
     const d = await pc.readContract({ address: DAOLAND_SEPOLIA.factory, abi: DAOLAND_ABI, functionName: "getDAO", args: [ids[0]] });
     return { token: d.token, timelock: d.timelock, governor: d.governor };
 }
 
-export async function readDao(pc: PublicClient, dao: DaoAddresses, creator: Address = F3_CREATOR): Promise<DaoReads> {
+export async function readDao(pc: PublicClient, dao: DaoAddresses, creator: Address = LAUNCH_TEST_CREATOR): Promise<DaoReads> {
     const r = <T>(address: Address, functionName: string, args: unknown[] = []) => pc.readContract({ address, abi: READ_ABI, functionName: functionName as any, args: args as any }) as Promise<T>;
     const role = (role: `0x${string}`, who: Address) => r<boolean>(dao.timelock, "hasRole", [role, who]);
     return {
@@ -275,46 +277,46 @@ async function cmdDao(args: string[]) {
     const existing = await findDao(pc);
 
     if (sub === "plan") {
-        const [token, timelock, governor] = await pc.readContract({ address: DAOLAND_SEPOLIA.factory, abi: DAOLAND_ABI, functionName: "predictDAO", args: [F3_CREATOR] });
-        console.log(`DAOLand factory ${DAOLAND_SEPOLIA.factory} (Sepolia), creator ${F3_CREATOR}, ${Number(await pc.getBalance({ address: F3_CREATOR })) / 1e18} ETH`);
+        const [token, timelock, governor] = await pc.readContract({ address: DAOLAND_SEPOLIA.factory, abi: DAOLAND_ABI, functionName: "predictDAO", args: [LAUNCH_TEST_CREATOR] });
+        console.log(`DAOLand factory ${DAOLAND_SEPOLIA.factory} (Sepolia), creator ${LAUNCH_TEST_CREATOR}, ${Number(await pc.getBalance({ address: LAUNCH_TEST_CREATOR })) / 1e18} ETH`);
         console.log(existing ? `already made: ${JSON.stringify(existing)}` : `will make: token ${token}, timelock ${timelock}, governor ${governor}`);
-        console.log(`settings: ${JSON.stringify(F3_DAO, (_, v) => (typeof v === "bigint" ? v.toString() : v))}`);
+        console.log(`settings: ${JSON.stringify(LAUNCH_TEST_DAO, (_, v) => (typeof v === "bigint" ? v.toString() : v))}`);
         return;
     }
     if (sub === "check" || sub === "fill") {
-        if (!existing) throw new SendRefused(`${F3_CREATOR} has made no DAO on DAOLand's factory yet (f3.ts dao send)`);
+        if (!existing) throw new SendRefused(`${LAUNCH_TEST_CREATOR} has made no DAO on DAOLand's factory yet (launch-test.ts dao send)`);
         const checks = daoChecks(await readDao(pc, existing));
         console.log(`DAO: token ${existing.token}, timelock ${existing.timelock}, governor ${existing.governor}`);
-        console.log(formatChecks("F3 test DAO (runbook L2 read-back)", checks));
+        console.log(formatChecks("launch test DAO", checks));
         if (checks.some((c) => !c.ok)) process.exit(1);
         if (sub === "fill") {
             if (rpcFlag) throw new SendRefused("fill writes the launch file from the real Sepolia only (no --rpc)");
-            const file = JSON.parse(readFileSync(F3_LAUNCH_FILE, "utf8"));
-            writeFileSync(F3_LAUNCH_FILE, JSON.stringify(filledLaunch(file, existing), null, 2) + "\n");
-            console.log(`written ${F3_LAUNCH_FILE}`);
+            const file = JSON.parse(readFileSync(LAUNCH_TEST_FILE, "utf8"));
+            writeFileSync(LAUNCH_TEST_FILE, JSON.stringify(filledLaunch(file, existing), null, 2) + "\n");
+            console.log(`written ${LAUNCH_TEST_FILE}`);
         }
         return;
     }
-    if (sub !== "send") throw new SendRefused("usage: f3.ts dao <plan|send|check|fill> [--dry-run --rpc <anvil fork of Sepolia>]");
+    if (sub !== "send") throw new SendRefused("usage: launch-test.ts dao <plan|send|check|fill> [--dry-run --rpc <anvil fork of Sepolia>]");
 
     if (existing) {
-        console.log(`${F3_CREATOR} already made its DAO: ${JSON.stringify(existing)}; nothing to send (f3.ts dao check)`);
+        console.log(`${LAUNCH_TEST_CREATOR} already made its DAO: ${JSON.stringify(existing)}; nothing to send (launch-test.ts dao check)`);
         return;
     }
     const dryRun = o.has("--dry-run");
     if (dryRun && !rpcFlag) throw new SendRefused("--dry-run needs --rpc http://127.0.0.1:<port>");
-    const data = encodeFunctionData({ abi: DAOLAND_ABI, functionName: "createDAO", args: [F3_DAO] });
-    let account: Account | Address = F3_CREATOR;
+    const data = encodeFunctionData({ abi: DAOLAND_ABI, functionName: "createDAO", args: [LAUNCH_TEST_DAO] });
+    let account: Account | Address = LAUNCH_TEST_CREATOR;
     if (dryRun) {
-        await pc.request({ method: "anvil_impersonateAccount" as any, params: [F3_CREATOR] as any });
-        await pc.request({ method: "anvil_setBalance" as any, params: [F3_CREATOR, `0x${parseEther("1").toString(16)}`] as any });
+        await pc.request({ method: "anvil_impersonateAccount" as any, params: [LAUNCH_TEST_CREATOR] as any });
+        await pc.request({ method: "anvil_setBalance" as any, params: [LAUNCH_TEST_CREATOR, `0x${parseEther("1").toString(16)}`] as any });
     } else {
-        const keyFile = process.env.F3_CREATOR_KEY_FILE;
-        if (!keyFile) throw new SendRefused(`set F3_CREATOR_KEY_FILE to the key file of ${F3_CREATOR} (outside every repo)`);
-        account = loadDeployerAccount(keyFile, F3_CREATOR);
+        const keyFile = process.env.LAUNCH_TEST_CREATOR_KEY_FILE;
+        if (!keyFile) throw new SendRefused(`set LAUNCH_TEST_CREATOR_KEY_FILE to the key file of ${LAUNCH_TEST_CREATOR} (outside every repo)`);
+        account = loadDeployerAccount(keyFile, LAUNCH_TEST_CREATOR);
     }
-    const gas = ((await pc.estimateGas({ account: F3_CREATOR, to: DAOLAND_SEPOLIA.factory, data })) * 120n) / 100n;
-    console.log(`createDAO(${F3_DAO.daoName}) from ${F3_CREATOR} on ${dryRun ? rpc : "Sepolia"}, gas ${gas}`);
+    const gas = ((await pc.estimateGas({ account: LAUNCH_TEST_CREATOR, to: DAOLAND_SEPOLIA.factory, data })) * 120n) / 100n;
+    console.log(`createDAO(${LAUNCH_TEST_DAO.daoName}) from ${LAUNCH_TEST_CREATOR} on ${dryRun ? rpc : "Sepolia"}, gas ${gas}`);
     if (!dryRun) {
         const rl = createInterface({ input: process.stdin, output: process.stdout });
         const ok = (await rl.question('Type "sepolia" to send it: ')).trim() === "sepolia";
@@ -332,13 +334,13 @@ async function cmdDao(args: string[]) {
     const dao = (await findDao(pc))!;
     console.log(`made in ${hash}, block ${receipt.blockNumber}, gas ${receipt.gasUsed}: token ${dao.token}, timelock ${dao.timelock}, governor ${dao.governor}`);
     const checks = daoChecks(await readDao(pc, dao));
-    console.log(formatChecks("F3 test DAO (runbook L2 read-back)", checks));
+    console.log(formatChecks("launch test DAO", checks));
     if (dryRun) return;
-    const dir = fileURLToPath(new URL(`../deployments/${F3.deploymentsDir}/`, import.meta.url));
+    const dir = fileURLToPath(new URL(`../deployments/${LAUNCH_TEST.deploymentsDir}/`, import.meta.url));
     mkdirSync(dir, { recursive: true });
-    const record = { step: "F3 (runbook L2)", daolandFactory: DAOLAND_SEPOLIA.factory, creator: F3_CREATOR, ...dao, settings: F3_DAO, hash, block: receipt.blockNumber.toString() };
-    writeFileSync(`${dir}sepoliaF3-dao.json`, JSON.stringify(record, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2) + "\n");
-    console.log(`written ${dir}sepoliaF3-dao.json`);
+    const record = { step: "launch test: the test DAO", daolandFactory: DAOLAND_SEPOLIA.factory, creator: LAUNCH_TEST_CREATOR, ...dao, settings: LAUNCH_TEST_DAO, hash, block: receipt.blockNumber.toString() };
+    writeFileSync(`${dir}sepoliaLaunchTest-dao.json`, JSON.stringify(record, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2) + "\n");
+    console.log(`written ${dir}sepoliaLaunchTest-dao.json`);
 }
 
 /** Who carries out a chain's DAO actions: the timelock on Sepolia, its alias on the L2s. */
@@ -346,12 +348,14 @@ export function ownerOf(chain: ChainConfig): Address {
     return chain.agentRegistry ? chain.profile.timelock : chain.profile.timelockAlias;
 }
 
-/** Runbook L7's proposal input from each chain's plan (its DAO actions). Pure. */
-export function f3Input(actions: { chain: ChainConfig; daoActions: DaoAction[] }[], zip: number) {
+/**
+ * The proposal's input from each chain's plan (its DAO actions). Pure.
+ */
+export function launchTestInput(actions: { chain: ChainConfig; daoActions: DaoAction[] }[], zip: number) {
     const count = actions.reduce((n, a) => n + a.daoActions.length, 0);
     if (count === 0) throw new SendRefused("no DAO actions: every chain is already set");
     const summary = [
-        "Testnet only (v2-plan F3, test tokens): the first proposal of the new Zenland DAO, rehearsed on a DAOLand-made test DAO (launch runbook L7).",
+        "Testnet only (test tokens): the first proposal of the new Zenland DAO, rehearsed on a test DAO made with DAOLand.",
         "",
         "## What changes",
         "",
@@ -360,7 +364,7 @@ export function f3Input(actions: { chain: ChainConfig; daoActions: DaoAction[] }
     ].join("\n");
     return {
         network: "sepolia" as const,
-        timelock: F3.timelock,
+        timelock: LAUNCH_TEST.timelock,
         title: `ZIP-${String(zip).padStart(3, "0")} (test): registry minimum and version labels`,
         summary,
         actions: actions.flatMap(({ chain, daoActions }) =>
@@ -372,17 +376,17 @@ export function f3Input(actions: { chain: ChainConfig; daoActions: DaoAction[] }
 async function cmdProposal(release: Release, args: string[]) {
     const o = opts(args);
     const zip = Number(o.get("--zip"));
-    if (!Number.isInteger(zip) || zip < 1) throw new SendRefused("usage: f3.ts proposal --zip <n> [--rpc-<chain> <anvil url> ...]");
-    if (F3.missing?.length) throw new SendRefused(`fill in ${F3.missing.join(", ")} in deploy/v2/testnet-f3-launch.json first (f3.ts dao fill)`);
+    if (!Number.isInteger(zip) || zip < 1) throw new SendRefused("usage: launch-test.ts proposal --zip <n> [--rpc-<chain> <anvil url> ...]");
+    if (LAUNCH_TEST.missing?.length) throw new SendRefused(`fill in ${LAUNCH_TEST.missing.join(", ")} in deploy/v2/testnet-launch-test.json first (launch-test.ts dao fill)`);
     const clients: Record<string, PublicClient> = {};
     for (const name of CHAIN_NAMES) {
         const rpc = o.get(`--rpc-${name}`);
         if (rpc) assertLocalRpc(rpc);
-        clients[name] = client(rpc ?? F3_CHAINS[name].rpc);
+        clients[name] = client(rpc ?? LAUNCH_TEST_CHAINS[name].rpc);
     }
     const perChain = [];
     for (const name of CHAIN_NAMES) {
-        const chain = F3_CHAINS[name];
+        const chain = LAUNCH_TEST_CHAINS[name];
         const pc = clients[name];
         const plan = buildPlan(await readChainState(pc, chain, release), chain, release);
         if (plan.txs.length > 0) throw new SendRefused(`${name}: the stack isn't deployed yet (${plan.txs.length} transactions left: send.ts ${name})`);
@@ -400,10 +404,10 @@ async function cmdProposal(release: Release, args: string[]) {
         }
         perChain.push({ chain, daoActions: live });
     }
-    const input = f3Input(perChain, zip);
+    const input = launchTestInput(perChain, zip);
 
-    const sepolia = clients.sepoliaF3;
-    const { governor: GOVERNOR, timelock: TIMELOCK } = F3;
+    const sepolia = clients.sepoliaLaunchTest;
+    const { governor: GOVERNOR, timelock: TIMELOCK } = LAUNCH_TEST;
     const governorTimelock = await sepolia.readContract({ address: GOVERNOR, abi: GOVERNOR_ABI, functionName: "timelock" });
     if (!same(governorTimelock, TIMELOCK)) throw new SendRefused(`governor ${GOVERNOR}'s timelock is ${governorTimelock}`);
     const proposal: Proposal = buildProposal(input, { timelock: TIMELOCK });
@@ -418,25 +422,25 @@ async function cmdProposal(release: Release, args: string[]) {
         execute: encodeFunctionData({ abi: GOVERNOR_ABI, functionName: "execute", args: [g.targets, g.values, g.calldatas, proposal.descriptionHash] }),
     };
     mkdirSync(new URL("./out/", import.meta.url), { recursive: true });
-    writeFileSync(F3_PROPOSAL, proposalToJson({ ...proposal, proposalId: id, calls } as unknown as Proposal) + "\n");
+    writeFileSync(LAUNCH_TEST_PROPOSAL, proposalToJson({ ...proposal, proposalId: id, calls } as unknown as Proposal) + "\n");
     const md = [
         g.description,
         "---",
         "",
         `Governor ${GOVERNOR} (timelock ${TIMELOCK}). Proposal id ${id}. Execute attaches ${proposal.executeValueWei} wei (the Arbitrum ticket).`,
-        "`node deploy/v2/govern.ts <state|propose|vote|queue|execute> --chain sepoliaF3 --file deploy/v2/out/f3-proposal.sepolia.json`",
+        "`node deploy/v2/govern.ts <state|propose|vote|queue|execute> --chain sepoliaLaunchTest --file deploy/v2/out/launch-test-proposal.sepolia.json`",
         "",
     ].join("\n");
-    writeFileSync(F3_MD, md);
+    writeFileSync(LAUNCH_TEST_MD, md);
     console.log(g.description);
-    console.log(`proposal id ${id}; ${proposal.messages.length} timelock calls; execute value ${proposal.executeValueWei} wei; written ${fileURLToPath(F3_PROPOSAL)}`);
+    console.log(`proposal id ${id}; ${proposal.messages.length} timelock calls; execute value ${proposal.executeValueWei} wei; written ${fileURLToPath(LAUNCH_TEST_PROPOSAL)}`);
 }
 
 async function main() {
     const [cmd, ...rest] = process.argv.slice(2);
     if (cmd === "dao") return cmdDao(rest);
-    if (cmd === "proposal") return cmdProposal(loadRelease({ deployer: F3.deployer }), rest);
-    throw new SendRefused("usage: f3.ts <dao <plan|send|check|fill> | proposal --zip <n>> (see the file's header)");
+    if (cmd === "proposal") return cmdProposal(loadRelease({ deployer: LAUNCH_TEST.deployer }), rest);
+    throw new SendRefused("usage: launch-test.ts <dao <plan|send|check|fill> | proposal --zip <n>> (see the file's header)");
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

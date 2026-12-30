@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @fileoverview The cross-chain governance rehearsal on testnets (v2-plan step 8, docs/v2-spec.md §15): one proposal,
+ * @fileoverview The cross-chain governance rehearsal on testnets (see docs/v2-spec.md): one proposal,
  * built by deploy/governance/crossChain.ts, executed by a timelock on Sepolia, reaching Arbitrum Sepolia through the
  * retryable-ticket Inbox and Base Sepolia through the OptimismPortal, and run there from the timelock's L2 alias, which
  * owns the factory and FeeManager as the Zenland DAO's alias will on Arbitrum and Base.
@@ -177,6 +177,10 @@ export async function deployTimelock(c: Clients, release: Release, log = console
 
 // ─────────────────────────────── the proposal ───────────────────────────────
 
+/**
+ * The rehearsal's proposal. The one that ran is recorded in deploy/deployments/sepolia-rehearsal.json; its summary was
+ * worded differently, so its hash differs from what this builds.
+ */
 export function rehearsalInput(timelock: Address, stacks: Record<L2, TestnetStack>): ProposalInput {
     const actions: ProposalInput["actions"] = [];
     for (const l2 of L2S) {
@@ -194,7 +198,7 @@ export function rehearsalInput(timelock: Address, stacks: Record<L2, TestnetStac
         network: "sepolia",
         timelock,
         title: "Rehearsal (testnet): whitelist tUSDC and label escrow v2 on Arbitrum Sepolia and Base Sepolia",
-        summary: "Zenland v2-plan step 8: one proposal from a Sepolia timelock reaches both L2s through their own bridges.",
+        summary: "One proposal from a Sepolia timelock reaches both L2s through their own bridges.",
         actions,
     };
 }
@@ -443,7 +447,7 @@ async function main() {
             if (todo.size > 0) await sleep(30_000);
         }
         if (todo.size > 0) {
-            console.log(`not arrived after ${minutes} min: ${[...todo].join(", ")} (run watch again; an Arbitrum ticket that did not redeem itself must be redeemed by hand at once or cancelled by the DAO: anyone can keep it alive, audit A-13)`);
+            console.log(`not arrived after ${minutes} min: ${[...todo].join(", ")} (run watch again; an Arbitrum ticket that did not redeem itself must be redeemed by hand at once or cancelled by the DAO: anyone can keep it alive)`);
             process.exit(1);
         }
         console.log("both L2s ran the proposal from the alias");

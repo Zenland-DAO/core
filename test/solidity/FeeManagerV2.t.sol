@@ -7,7 +7,7 @@ import {MockERC20} from "../../contracts/mocks/MockERC20.sol";
 
 /**
  * @title FeeManagerV2Test
- * @notice D23 (docs/v2-spec.md, v2-plan Z21): v1's FeeManager with renounceOwnership disabled. Everything else is
+ * @notice v1's FeeManager with renounceOwnership disabled. Everything else is
  *         v1's code, tested in FeeManager.t.sol; here only what differs and the owner-only rules around it.
  */
 contract FeeManagerV2Test is Test {
