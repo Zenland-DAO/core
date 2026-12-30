@@ -1,6 +1,9 @@
-# Zenland V2 Escrow - Deployment Scripts
+# v1 deployment scripts (February 2026)
 
-This folder contains deployment scripts for the Zenland V2 Escrow system. The scripts follow DRY and SOLID principles with a modular, resumable architecture.
+> **Protocol v2 (offers, orders, 4 chains):** see [v2/README.md](v2/README.md). This file describes the original
+> (v1) deployment of February 2026.
+
+This folder contains deployment scripts for the original Zenland escrow contracts (v1). The scripts follow DRY and SOLID principles with a modular, resumable architecture.
 
 ## Quick Start
 

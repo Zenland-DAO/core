@@ -1,0 +1,7 @@
+{
+  "_what": "v2-plan F3: the Z19 launch rehearsed on Sepolia, Arbitrum Sepolia and Base Sepolia. deployer = a test key (nonce 0 on all 3 testnets); timelock, governor, daoToken = the test DAO made with DAOLand's toolkit factory on Sepolia (deploy/v2/f3.ts dao). Testnets only; config.ts F3 reads this.",
+  "deployer": "0x6849E71a31698bdAD51EEC92C828A402D4A844D7",
+  "timelock": "0x48FD6a996d28F57a0FA2A84A471dfFfa88d5d9C7",
+  "governor": "0x2749205F524C0BAFA1310Cd191239Aad11f51E97",
+  "daoToken": "0x711A3DCb9610c83a463f4C432D7A3cA7C9eEaB4d"
+}

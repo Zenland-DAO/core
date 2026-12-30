@@ -1,0 +1,54 @@
+{
+  "timelock": "0x689790e0E2d4A186D4dD5707Fbb5d764D11C0523",
+  "implementation": "0x0B89B910886afA8F0EF53C382438C425A6ef6f06",
+  "alias": "0x79A890e0E2d4a186d4dD5707fbB5D764D11c1634",
+  "minDelay": "60",
+  "deployTxs": [
+    "0x98fa37bff147226d9f360888260b102fa20bb39d54648aa894475a488a9eccc7",
+    "0x473037e872660cacd8b2e9fc3432d63ab929591e496002d1b3abbc086a4b72fa",
+    "0x35166f9d89be0d9e83f612a9d7a78e9f17e1e585bf73317825f800f3d0e4fd09"
+  ],
+  "proposal": {
+    "operationId": "0x6f078e93679d1544d26f1217a29eeaddef8780ae32bc232aa4c59628de75915a",
+    "descriptionHash": "0x8896037eddc8dfa007302544a4de3f2048e92881ff1384ae494f85b2c7fddc74",
+    "executeValueWei": "757600000000000",
+    "scheduleTx": "0xe9468c40ffbdbdda129c12d3eee7e054a58c03eb8c6aa13186f05f8d5a2019a5",
+    "executeTx": "0x556eefc2b613603b28bae79b1e11083ee4545307e8dca1656d6c60c885cdab05",
+    "executeBlock": "12348864",
+    "executedAt": 1797415716,
+    "l2StartBlocks": {
+      "arbitrumSepolia": "338133407",
+      "baseSepolia": "72468851"
+    },
+    "l1Messages": [
+      "Arbitrum Sepolia: message #2271845, kind 9, sender 0x79A890e0E2d4a186d4dD5707fbB5D764D11c1634",
+      "Arbitrum Sepolia: message #2271846, kind 9, sender 0x79A890e0E2d4a186d4dD5707fbB5D764D11c1634",
+      "Base Sepolia: deposit from 0x79A890e0E2d4a186d4dD5707fbB5D764D11c1634 to 0xAdc1B87A98B55c6c5d5E1D1bb2Ca56DF4a384A1d",
+      "Base Sepolia: deposit from 0x79A890e0E2d4a186d4dD5707fbB5D764D11c1634 to 0x2D47e1653f6319d2c35771d82f68316B0498f3A4"
+    ]
+  },
+  "l2": {
+    "baseSepolia": {
+      "tx": "0x023e889bfc2d99d1364e3c12e989357d6e0b6ddedcafd795bcc0c8d252a5cbb9",
+      "from": "0x79A890e0E2d4a186d4dD5707fbB5D764D11c1634",
+      "type": "0x7e",
+      "block": "72470871",
+      "secondsAfterExecute": 327,
+      "calls": [
+        "TokenWhitelisted at 0xadc1b87a98b55c6c5d5e1d1bb2ca56df4a384a1d in 0xd55e0325e929b2f856a0bc9249cd250ebbfbbf31e735bd69541bb1fb55b715d0",
+        "ImplementationSemverSet at 0x2d47e1653f6319d2c35771d82f68316b0498f3a4 in 0x023e889bfc2d99d1364e3c12e989357d6e0b6ddedcafd795bcc0c8d252a5cbb9"
+      ]
+    },
+    "arbitrumSepolia": {
+      "tx": "0x3dec65d63fe7e962d4388fbd7adf70265f640cb07f2ef369c344d2580874732e",
+      "from": "0x79A890e0E2d4a186d4dD5707fbB5D764D11c1634",
+      "type": "0x68",
+      "block": "338135144",
+      "secondsAfterExecute": 453,
+      "calls": [
+        "TokenWhitelisted at 0xadc1b87a98b55c6c5d5e1d1bb2ca56df4a384a1d in 0xaad84aa602a07282757ac9c0c7cf5c535cdb28a2d5bad37b02886f1be7a5a4e3",
+        "ImplementationSemverSet at 0x2d47e1653f6319d2c35771d82f68316b0498f3a4 in 0x3dec65d63fe7e962d4388fbd7adf70265f640cb07f2ef369c344d2580874732e"
+      ]
+    }
+  }
+}

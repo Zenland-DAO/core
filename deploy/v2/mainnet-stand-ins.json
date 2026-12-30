@@ -1,0 +1,7 @@
+{
+  "_what": "Stand-ins for the dry run and the fork test of the Z19 fresh stack (ZENLAND_LAUNCH_FILE=deploy/v2/mainnet-stand-ins.json). Nobody holds a key to these: deployer, timelock and governor are the last 20 bytes of keccak256(\"zenland v2 stand-in deployer\" / \"… timelock\" / \"… governor\"); daoToken is today's ZEN token, so the registry stakes a real ERC-20 on the Ethereum fork. Never a real launch value.",
+  "deployer": "0xD485e0def8f8b6C99c47B818CBb97B50791f6976",
+  "timelock": "0x8C639ABe7095b1D66D17761b7B863149f8f93d95",
+  "governor": "0x2453c90532521af17ff039ebfE727e66CF7B2fba",
+  "daoToken": "0xa6bE5AE3bC634cF44439845365a01c2Cd705F32D"
+}

@@ -1,0 +1,28 @@
+{
+  "chain": "arbitrumSepolia",
+  "chainId": 421614,
+  "deployer": "0x7BC77B30E6cDa186F5b33Ca59c7C012eBFFB025c",
+  "sigDeployer": "0x1b08e4Aba959fc9534ad29ab34f565aaa77F5748",
+  "escrowV2": "0x00DE7535eE62738CE75aeaDfc403877dBBd45A40",
+  "testUsdc": "0xc4fb51D2263f317AA4907c61bdBdC23D337df1DB",
+  "feeManager": "0xAdc1B87A98B55c6c5d5E1D1bb2Ca56DF4a384A1d",
+  "factoryImpl": "0x6DF33f73a53DF0C6f7ff6c28639BcB8f5c0627A6",
+  "factory": "0x2D47e1653f6319d2c35771d82f68316B0498f3A4",
+  "owner": "0x79A890e0E2d4a186d4dD5707fbB5D764D11c1634",
+  "tokens": [
+    {
+      "symbol": "USDC",
+      "address": "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+      "decimals": 6
+    },
+    {
+      "symbol": "tUSDC",
+      "address": "0xc4fb51D2263f317AA4907c61bdBdC23D337df1DB",
+      "decimals": 6
+    }
+  ],
+  "sellerAcceptTime": "604800",
+  "semver": "2.0.0",
+  "startBlock": "338133278",
+  "rehearsed": true
+}

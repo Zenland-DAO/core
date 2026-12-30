@@ -178,16 +178,18 @@ export function recordGas(operation: string, gasUsed: bigint): void {
 }
 
 /**
- * Print all recorded gas benchmarks
+ * Print all recorded gas benchmarks.
+ *
+ * Writes to stderr in one call, ASCII only: Node's test runner (24.x) reads each test file's
+ * stdout as its own serialized protocol, and this table on stdout crashed it with "Unable to
+ * deserialize cloned data" when the whole suite ran.
  */
 export function printGasBenchmarks(): void {
-    console.log("\n═══════════════════════════════════════════════════════════");
-    console.log("                     GAS BENCHMARKS");
-    console.log("═══════════════════════════════════════════════════════════");
-    for (const { operation, gasUsed } of gasBenchmarks) {
-        console.log(`${operation.padEnd(30)} ${gasUsed.toString().padStart(10)} gas`);
-    }
-    console.log("═══════════════════════════════════════════════════════════\n");
+    const line = "=".repeat(59);
+    const rows = gasBenchmarks.map(
+        ({ operation, gasUsed }) => `${operation.padEnd(30)} ${gasUsed.toString().padStart(10)} gas`
+    );
+    process.stderr.write(["", line, "                     GAS BENCHMARKS", line, ...rows, line, ""].join("\n") + "\n");
 }
 
 /**

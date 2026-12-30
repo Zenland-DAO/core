@@ -1,0 +1,113 @@
+{
+  "chain": "sepolia",
+  "chainId": 11155111,
+  "deployer": "0xfB89a137dbC6317a9134413777669cAfa29D2DcF",
+  "feeManager": "0x4f8e6a1e6bcdb1493F9Ef7c8D24Ba5E4186B22Bd",
+  "agentRegistryV1": "0xEA73c690eE6B42Dc81a230D0F3D5747BC60B76ac",
+  "escrowV1": "0x6e6B18359d26893e402393176b779757C0B38D28",
+  "factoryImplV1": "0x9681a4bddB67C9B951bde6C595A0Ee20dB07f95b",
+  "factory": "0xAeA456F1dfe8Fd7136d52013E5716d1609A4820E",
+  "timelock": "0x1F7B6C13455ae33581d27DA0d4cAa833bA1f35eF",
+  "daoToken": "0xB23079652b11ca6A83cb262a64ca42fb6cE933A9",
+  "token": {
+    "symbol": "USDC",
+    "address": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+    "decimals": 6,
+    "minimum": "1000000",
+    "feeBps": "100",
+    "minFee": "500000",
+    "maxFee": "50000000"
+  },
+  "txs": [
+    {
+      "nonce": 29,
+      "label": "FeeManager(deploy key, treasury test timelock): mainnet's bytes",
+      "hash": "0x31eab7777767cb425e37e8dd172ff5628390cf72c1d5892c15e78f64d6e8e708",
+      "block": "12356355"
+    },
+    {
+      "nonce": 30,
+      "label": "AgentRegistry v1(deploy key, test ZEN, FeeManager): mainnet's bytes",
+      "hash": "0xe236440aed57f8c65af550b44db13378efca429c60aa9ab28e12d0ee39b9c069",
+      "block": "12356356"
+    },
+    {
+      "nonce": 31,
+      "label": "EscrowImplementation v1: mainnet's bytes",
+      "hash": "0x99a3feac41b9c4a450957a9e683dbb70ccf28591d87d4b96240ca63ed71d2704",
+      "block": "12356357"
+    },
+    {
+      "nonce": 32,
+      "label": "EscrowFactory v1 implementation: mainnet's bytes",
+      "hash": "0xf7c93c5e08413df8f85c416dbefb9c9e764a0f0a088f72643ff0253f05688672",
+      "block": "12356358"
+    },
+    {
+      "nonce": 33,
+      "label": "ERC1967Proxy(factory v1, initialize(registry, FeeManager, deploy key)) = the factory, nonce 33: mainnet's bytes",
+      "hash": "0xe3a9d5088f90d468057729d1cee14a0d9f6c0646605aa67e67dbde09881b88cb",
+      "block": "12356359"
+    },
+    {
+      "nonce": 34,
+      "label": "AgentRegistry.setEscrowFactory(factory)",
+      "hash": "0xe2a94f28ba439c79a0b454a1191af7912fcd3e3aa262f8ca67f47e5be485de6f",
+      "block": "12356360"
+    },
+    {
+      "nonce": 35,
+      "label": "factory.registerImplementation(1, escrow v1)",
+      "hash": "0xb23c74f8986ab1856b32ecf271056ceba4bffa21044814b9de79e259326886c5",
+      "block": "12356361"
+    },
+    {
+      "nonce": 36,
+      "label": "factory.setDefaultVersion(1)",
+      "hash": "0x5f40a0af9c40d3a5c07f8455f925f0c81e9e683ab6548fa344b1fc97477a90d7",
+      "block": "12356362"
+    },
+    {
+      "nonce": 37,
+      "label": "factory.setImplementationSemver(1, \"1.0.0\")",
+      "hash": "0x28ed3d5c211887f71ef8f04e5156eb147b406e8f23d6090d377cbbfb28f056bb",
+      "block": "12356363"
+    },
+    {
+      "nonce": 38,
+      "label": "factory.setSellerAcceptTime(3600) as mainnet",
+      "hash": "0x564571d7bcef93507bca8b6a24a3af747ce9989fce3b347cbbe52024b027a4d7",
+      "block": "12356364"
+    },
+    {
+      "nonce": 39,
+      "label": "AgentRegistry.setMinStablecoinStake(10000000000000000000) as mainnet",
+      "hash": "0x06cb5a1049a76c9b13317646ec2df8c5720cb8d9e57fe2c2b45b48ee9c0205ef",
+      "block": "12356365"
+    },
+    {
+      "nonce": 40,
+      "label": "FeeManager.addWhitelistedToken(USDC 0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238: mainnet USDC's fee config)",
+      "hash": "0xd7867d112284763a91fa5bfb1cfe8e8576588ceb3850090d90a5c4f48112b244",
+      "block": "12356366"
+    },
+    {
+      "nonce": 41,
+      "label": "FeeManager.transferOwnership(test timelock)",
+      "hash": "0x1bdb26aa5fcb675c2d4f00042df06c8661e2b75676e59c380470da4ef62c75c4",
+      "block": "12356367"
+    },
+    {
+      "nonce": 42,
+      "label": "AgentRegistry.transferOwnership(test timelock)",
+      "hash": "0xd056d8d9670f5a66716153201b7e618cfd00cfb15ae26e42fc5e84785debfe7c",
+      "block": "12356368"
+    },
+    {
+      "nonce": 43,
+      "label": "factory.transferOwnership(test timelock)",
+      "hash": "0xb7f143bbe47a3aea8566fd3e04c003fe94cc046ab1aec66c55b70ecf242f35bb",
+      "block": "12356370"
+    }
+  ]
+}

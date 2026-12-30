@@ -1,0 +1,50 @@
+{
+  "chainId": 11155111,
+  "txs": [
+    {
+      "label": "timelock clone, initialize(10800 s, test key)",
+      "hash": "0x859394bf15ec8c224c0458ba8cc8ff70aa166947fd1256dfa5c80a4ec83a00c1"
+    },
+    {
+      "label": "token clone, initialize(\"ZEN Token (test)\", tZEN, 100000000 to the test key)",
+      "hash": "0x8a55f8bfb3851a7e28009f992627e877fc61d66002ddd7a9bcd133c06669c4fb"
+    },
+    {
+      "label": "governor clone, initialize(\"Zenland DAO (test)\", delay 10800 s, period 259200 s, threshold 1000000, manager 0x2dEed2ebE9c1F177a541744C45c500F872D3aD8a)",
+      "hash": "0xfc120c4d1adad4f2f757ec19c36cb537e2780860df4d3c2bd4c377cfad489e85"
+    },
+    {
+      "label": "timelock.grantRole(PROPOSER, governor)",
+      "hash": "0xdc7c9146e9a55da1c37addfe1745326d0652643324a5cd9e541465ad87432c8b"
+    },
+    {
+      "label": "timelock.grantRole(CANCELLER, governor)",
+      "hash": "0xc0e2ee5b4031129d7a186578053cc1def76403ffe2576f238a4213489050318d"
+    },
+    {
+      "label": "transfer 10000000 tZEN → 0xf112d64F1d38FcE0B83fa0df5899406295666537",
+      "hash": "0xdb93ccc9a13131723cd1af228e068eb3ec6cba84fdcb89f98a9849afd779d396"
+    },
+    {
+      "label": "transfer 5000000 tZEN → 0x51E130E2d07aeC292ab381a2C3de8204EAA672ad",
+      "hash": "0x6ba8ecf632a7e5ffc7432fb6123873a68d31c184124e8f3e766167c066a46445"
+    },
+    {
+      "label": "transfer 4970483.89526 tZEN → 0x2dEed2ebE9c1F177a541744C45c500F872D3aD8a",
+      "hash": "0x466239a2cae8f5ec6ae11d2924892deb7cf4a67388444c1f43e7bf53ff6fe521"
+    },
+    {
+      "label": "transfer 79996000 tZEN → timelock",
+      "hash": "0x83bca4351b93ee0d805b27737f40d3ed25faadd1f522edc7ace0912d529b1537"
+    },
+    {
+      "label": "timelock.renounceRole(DEFAULT_ADMIN, test key)",
+      "hash": "0xcc1616c88c6b4cf794c553b7e3e1c5632f7030355c7e1b4b0445f0a2aaaed6a0"
+    }
+  ],
+  "mainnetCopiedAt": "2026-12-17T04:59:33.593Z",
+  "startBlock": "12354008",
+  "timelock": "0x5B2f1B8b3170E7D4A9654FF3ff17b894d187e9B2",
+  "token": "0x56d1A0aFAEDa7D10d19BB160517bb41FE5641F5F",
+  "governor": "0x0BF49ac4F118d8f40FC56e9C865991f670B11d1e"
+}

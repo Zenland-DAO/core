@@ -1,0 +1,135 @@
+{
+  "chainId": 11155111,
+  "txs": [
+    {
+      "label": "buy ≥ 130 USDC for 0.003606428948097632 test ETH (Uniswap v3 WETH/USDC 500)",
+      "hash": "0x04b6ef108c54a1d7f8bd33cf35fb651e070e3ee154ef5fb939725362767c73d1",
+      "block": "12362178"
+    },
+    {
+      "label": "0.002 test ETH → agent A",
+      "hash": "0x0fed3ff88cef6c59b392adbc3b2b0b5c11375e162939a1d13fb53df2a3aee4f6",
+      "block": "12362179"
+    },
+    {
+      "label": "10 USDC → agent A",
+      "hash": "0x3c6475cdc2067880ec5c1e2ce79f0c9a324e7bdf4a41d8fe35336d6a4f9a13ae",
+      "block": "12362181"
+    },
+    {
+      "label": "100 tZEN → agent A",
+      "hash": "0x37f3ecc1e53565539cb52837705b945b78499fac81c6524b394473e79a157cc2",
+      "block": "12362182"
+    },
+    {
+      "label": "0.002 test ETH → agent B",
+      "hash": "0x1de65d45d3aba14e2864ea54a39fde5c1617129b435be53d6f4355506c070643",
+      "block": "12362183"
+    },
+    {
+      "label": "10 USDC → agent B",
+      "hash": "0x0c594a5d9104e600dab80037fd15f37c36dc5dbb6764c7a94881829e1d8a2982",
+      "block": "12362184"
+    },
+    {
+      "label": "100 tZEN → agent B",
+      "hash": "0xda40f79ec2ba1d1a8353084b23c7fe306a9298983758ded505937b9577ab95f8",
+      "block": "12362185"
+    },
+    {
+      "label": "0.002 test ETH → agent C",
+      "hash": "0xadf5b7c6cfc2ba3eb5b0242e0ce1b453e23c13804f81c1c55349dd093aff3a4b",
+      "block": "12362186"
+    },
+    {
+      "label": "100 USDC → agent C",
+      "hash": "0x0f5dd5ea120760479b0522a983a25d806784675e932cf50996b9179ef8dafac9",
+      "block": "12362187"
+    },
+    {
+      "label": "500 tZEN → agent C",
+      "hash": "0xf32e570e10cad6f44590a688cd5f0153ae87eaa05e1d3998d0b191d8061c1868",
+      "block": "12362188"
+    },
+    {
+      "label": "0.002 test ETH → agent D",
+      "hash": "0x0a235e61fd9ec83640ed2476d88376fd0a5de23e7afb37fd9b6b8bf5cf40d372",
+      "block": "12362189"
+    },
+    {
+      "label": "10 USDC → agent D",
+      "hash": "0x84883373f87cebb2bd8ffc5ee8f27ccb0459c12f2c490fee4be8d3993ee29d39",
+      "block": "12362190"
+    },
+    {
+      "label": "100 tZEN → agent D",
+      "hash": "0x82467fb6aa0c79dcb65c0636f93b71fbda67250b2f447d830b55234d461bb7a2",
+      "block": "12362192"
+    },
+    {
+      "label": "agent A: approve 10 USDC to registry v2",
+      "hash": "0x1d3ae799fa63e6c82c5fe51ec4808438bd0129aa709d129fcd8d37b9d66c6531",
+      "block": "12362193"
+    },
+    {
+      "label": "agent A: approve 100 tZEN to registry v2",
+      "hash": "0x2d0e5cad479ed65dce1edc4a00f367fd1b31a520e300df690e1581686fb85d4c",
+      "block": "12362194"
+    },
+    {
+      "label": "0.000000011251994315 test ETH → agent A",
+      "hash": "0xb0c16ced18241f73e6335bbee241fc4235537696bf7f63258a5f7205580aa0d4",
+      "block": "12362203"
+    },
+    {
+      "label": "agent A: registerAgent on registry v2 (10 USDC + 100 tZEN, fees 50/300 bps)",
+      "hash": "0xffd76ee63237ef615cc4fcdbb9bc05cf03d48b58edecd7ea001dea6087382641",
+      "block": "12362204"
+    },
+    {
+      "label": "agent B: approve 10 USDC to registry v2",
+      "hash": "0xc4f4b97020f59ae28e100accf001a8c4debd24566f8fb66414290f8bf4d6d496",
+      "block": "12362205"
+    },
+    {
+      "label": "agent B: approve 100 tZEN to registry v2",
+      "hash": "0x3cc20261705302e0191fb1c5697da559d387ae02ff80453b47faac994fd75c25",
+      "block": "12362206"
+    },
+    {
+      "label": "agent B: registerAgent on registry v2 (10 USDC + 100 tZEN, fees 0/500 bps)",
+      "hash": "0x9f742aecad060f868f92b149f57d6aa0f69579d4e17519791a3d701a30ac4efb",
+      "block": "12362207"
+    },
+    {
+      "label": "agent C: approve 100 USDC to registry v2",
+      "hash": "0xef5694b99a769ce47af677325a8b42c12a5bc2f9d05977500cb40018a22fe790",
+      "block": "12362208"
+    },
+    {
+      "label": "agent C: approve 500 tZEN to registry v2",
+      "hash": "0x10d38ed031d9ba9daaa4a0c26b1dc5edffb07ce907c84c2f8f2b5a82dfc12840",
+      "block": "12362209"
+    },
+    {
+      "label": "agent C: registerAgent on registry v2 (100 USDC + 500 tZEN, fees 100/200 bps)",
+      "hash": "0xeb82489afe640d8d22b4ad176a03e543ce3e6c4664e5f91e9bf18da99d1aa837",
+      "block": "12362210"
+    },
+    {
+      "label": "agent D: approve 10 USDC to registry v1",
+      "hash": "0x4f13e82a368b04f005913217614db8ffd4bfe10dfc7ddeb5977e9d9aadec1fed",
+      "block": "12362211"
+    },
+    {
+      "label": "agent D: approve 100 tZEN to registry v1",
+      "hash": "0xf6bf8643eb3ede3dae12801e458a0ec3f2f9492006ee86a76eebf241010db75e",
+      "block": "12362212"
+    },
+    {
+      "label": "agent D: registerAgent on registry v1 (10 USDC + 100 tZEN, fees 50/400 bps)",
+      "hash": "0x875a057b091d8137f49c703880a0a2435b9947841a1a7286e88f4890c5420ed6",
+      "block": "12362213"
+    }
+  ]
+}

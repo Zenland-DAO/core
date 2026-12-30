@@ -40,3 +40,6 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# deploy/v2 generated plans and dry-run reports
+/deploy/v2/out

@@ -1,6 +1,6 @@
 {
   "name": "escrow-contracts",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "license": "BUSL-1.1",
   "type": "module",
   "devDependencies": {
@@ -13,7 +13,7 @@
     "viem": "^2.44.4"
   },
   "dependencies": {
-    "@openzeppelin/contracts": "^5.4.0",
-    "@openzeppelin/contracts-upgradeable": "^5.4.0"
+    "@openzeppelin/contracts": "5.4.0",
+    "@openzeppelin/contracts-upgradeable": "5.4.0"
   }
 }

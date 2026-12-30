@@ -1,0 +1,106 @@
+{
+  "chain": "ethereum",
+  "chainId": 1,
+  "deployer": "0xfAD43DAe3D70C45872aD32CF5EF7F39f9Ee44e52",
+  "factory": "0xF6b204a9C178e1B1f4F8CA474c4942b657AEFc3F",
+  "factoryImpl": "0xa45102289251D20131D63b0cf9A567591ABdb354",
+  "escrowV2": "0xC7FaD69aD3902d987144aE32922C5d78708D07a9",
+  "sigDeployer": "0x888866b5877353898EBdbb1b29F2260Fa2D3101f",
+  "feeManager": "0x26150AD7e09e127de4231cfD780BB14CA4A79a42",
+  "owner": "0x9f1B5742e1B21747015B9d022C1A62ab287E9a66",
+  "agentRegistryV2": "0xF771dea07993d55AEAcD9bB9889a1F6C680F6b70",
+  "tokens": [
+    {
+      "symbol": "USDC",
+      "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "decimals": 6
+    },
+    {
+      "symbol": "USDT",
+      "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+      "decimals": 6
+    }
+  ],
+  "sellerAcceptTime": "3600",
+  "factoryStartBlock": "26741941",
+  "agentRegistryV2StartBlock": "26741936",
+  "txs": [
+    {
+      "nonce": 0,
+      "kind": "createx",
+      "label": "Erc6492Deployer (CreateX)",
+      "hash": "0xa179abbf0176b0087778b8cbb667eae097f4f9a14adc484c4003688278ca0a69",
+      "block": "26741923"
+    },
+    {
+      "nonce": 1,
+      "kind": "createx",
+      "label": "EscrowImplementationV2 = escrow version 2 (CreateX)",
+      "hash": "0xac0d2af379d36a15ce593b6ecbd705e22463d821456075e6f69d721760ff7b63",
+      "block": "26741925"
+    },
+    {
+      "nonce": 2,
+      "kind": "create",
+      "label": "FeeManagerV2(deployer, treasury 0x9f1B5742e1B21747015B9d022C1A62ab287E9a66)",
+      "hash": "0x7fff9be4c718a5e0a413e7acce3d6747b14b7b0abfca2f4b442b54daea4da5b2",
+      "block": "26741926"
+    },
+    {
+      "nonce": 3,
+      "kind": "call",
+      "label": "FeeManager.addWhitelistedToken(USDC: min 1000000, 100 bps, fee 500000–50000000)",
+      "hash": "0xc9173e18e4f6cf3a43f83f9bef28da80b006d75e770c60aa19354510ce3a3388",
+      "block": "26741928"
+    },
+    {
+      "nonce": 4,
+      "kind": "call",
+      "label": "FeeManager.addWhitelistedToken(USDT: min 1000000, 100 bps, fee 500000–50000000)",
+      "hash": "0x4108e61aefb03f00ed50359ff83545dc5f295829c74bd06b1bdd4b0dec355fa3",
+      "block": "26741929"
+    },
+    {
+      "nonce": 5,
+      "kind": "call",
+      "label": "FeeManager.transferOwnership(0x9f1B5742e1B21747015B9d022C1A62ab287E9a66)",
+      "hash": "0x8a67e6f7090c245d0fc321e396a538f1729bf2232be7fc20b5d61673430cc071",
+      "block": "26741933"
+    },
+    {
+      "nonce": 6,
+      "kind": "create",
+      "label": "EscrowFactoryV2 implementation (SIG_DEPLOYER = Erc6492Deployer)",
+      "hash": "0xf7196d0717acdfc2edd9df8ecbc7d2f1f287c06862963cb21e1fb329d911f108",
+      "block": "26741934"
+    },
+    {
+      "nonce": 7,
+      "kind": "create",
+      "label": "AgentRegistryV2(timelock, DAO token, FeeManager)",
+      "hash": "0xa0b74647f5840ff0f3e2d97171874f410295c6eedb6bbe0d1a1da4da3229812a",
+      "block": "26741936"
+    },
+    {
+      "nonce": 8,
+      "kind": "filler",
+      "label": "empty transaction to itself (uses up a nonce)",
+      "hash": "0x0452c8c7f11f2950ca8cc1b8f88c101f799197575b71b5648965cb27a238f9ad",
+      "block": "26741937"
+    },
+    {
+      "nonce": 9,
+      "kind": "filler",
+      "label": "empty transaction to itself (uses up a nonce)",
+      "hash": "0x45ef6c50dc6efc770df0ff537c2d22fdcd9713b4103e60060adb96c82b963f93",
+      "block": "26741938"
+    },
+    {
+      "nonce": 10,
+      "kind": "proxy",
+      "label": "ERC1967Proxy(factory implementation, initializeFresh(FeeManager, owner 0x9f1B5742e1B21747015B9d022C1A62ab287E9a66, escrow v2, 1 h))",
+      "hash": "0x1a236f9fc7b57f8c97180f44ee313061cc6421ec4d7ce2b80793ae26170dc322",
+      "block": "26741941"
+    }
+  ]
+}

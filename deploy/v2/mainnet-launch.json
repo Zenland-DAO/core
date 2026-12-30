@@ -1,0 +1,7 @@
+{
+  "_what": "The mainnet stack's owners and deployer (live on Ethereum, Arbitrum and Base since 2026-12-30). timelock, governor, daoToken = the Zenland DAO on Ethereum. config.ts reads this; plan and send refuse while deployer, timelock or daoToken is null.",
+  "deployer": "0xfAD43DAe3D70C45872aD32CF5EF7F39f9Ee44e52",
+  "timelock": "0x9f1B5742e1B21747015B9d022C1A62ab287E9a66",
+  "governor": "0x773FDee50C28B189Aa29734a83627fE498d75Cd9",
+  "daoToken": "0xF74FD4A1556710384E4b6DBC6b355e9D82457877"
+}
