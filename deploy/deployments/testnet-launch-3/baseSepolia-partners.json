@@ -1,0 +1,16 @@
+{
+  "chainId": 84532,
+  "owner": "0x91611335B8A58000c7fbD077Efa67fF057e6e1C2",
+  "partnerCodes": "0x6F1C1e10B3F34EA6a889eE639304001C52750821",
+  "partnerPayouts": "0x4a28a6eE1689c09D6CEAE600fF6e2fe5f7Eb00C3",
+  "sent": [
+    {
+      "label": "PartnerCodes (CreateX, unprotected salt 1, no constructor arguments)",
+      "hash": "0xc5aadb3533418e0a1217774733dfdfce3df1f73f006c470c5ed04afdeb96b374"
+    },
+    {
+      "label": "PartnerPayouts(owner 0x91611335B8A58000c7fbD077Efa67fF057e6e1C2) (CreateX, unprotected salt 2)",
+      "hash": "0x1d2e0a47c099cb8c0293b64f2500a479fab06ca7542432e12f32c91d1995f1be"
+    }
+  ]
+}

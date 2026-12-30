@@ -1,0 +1,12 @@
+{
+  "chainId": 421614,
+  "owner": "0x91611335B8A58000c7fbD077Efa67fF057e6e1C2",
+  "partnerCodes": null,
+  "partnerPayouts": "0x4a28a6eE1689c09D6CEAE600fF6e2fe5f7Eb00C3",
+  "sent": [
+    {
+      "label": "PartnerPayouts(owner 0x91611335B8A58000c7fbD077Efa67fF057e6e1C2) (CreateX, unprotected salt 2)",
+      "hash": "0xc40a29b76a57f0c51347c572b3a2022332dcccab369424f1e8d0eedcf6a36daf"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "chainId": 1,
+  "owner": "0x9f1B5742e1B21747015B9d022C1A62ab287E9a66",
+  "partnerCodes": null,
+  "partnerPayouts": "0xEaa32254a13AE01BB7AE133e07458DCCDf7D9d25",
+  "partnerPayoutsStartBlock": "26742821",
+  "sent": [
+    {
+      "label": "PartnerPayouts(owner 0x9f1B5742e1B21747015B9d022C1A62ab287E9a66) (CreateX, unprotected salt 2)",
+      "creates": "0xEaa32254a13AE01BB7AE133e07458DCCDf7D9d25",
+      "hash": "0x14d6d10af6fba8624e66f46782c1f83d94664772defa8ae6de4fe4fdf573d365",
+      "block": "26742821",
+      "time": "2026-12-30T11:28:47Z"
+    }
+  ]
+}

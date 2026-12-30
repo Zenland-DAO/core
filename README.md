@@ -32,6 +32,17 @@ everywhere; USDT on Ethereum, Arbitrum (USD₮0) and Polygon (USDT0).
 and Base the owner is the timelock's bridge alias; on Polygon it will be `FxGovernanceReceiver`. There is no other admin
 key.
 
+### The partner program
+
+A partner registers a short code and shares `zen.land/@<code>`. When a buyer who came through that link pays a deal, half
+of the protocol fee goes to the partner: counted once a month from public chain data, voted by the DAO, then claimed.
+The escrow contracts know nothing about it.
+
+| Contract | What it does |
+|---|---|
+| [`PartnerCodes`](contracts/partners/PartnerCodes.sol) | Base only. Anyone registers one code, for good, and sets its payout address. No owner, holds no money. |
+| [`PartnerPayouts`](contracts/partners/PartnerPayouts.sol) | One per chain, owned by the DAO, which funds it and sets a Merkle root each month; partners claim what they are owed. |
+
 ### v1: the contracts live on Ethereum since February 2026
 
 | Contract | What it does |
@@ -52,11 +63,13 @@ These files stay byte-identical to what is deployed and verified on Etherscan.
 | [`docs/v2-spec/selectors.json`](docs/v2-spec/selectors.json) | v2's external function selectors. They are frozen: wallets and integrations rely on them. |
 | [`docs/v2-security-review.md`](docs/v2-security-review.md) | Summary of the v2 security review. |
 | [`deploy/v2`](deploy/v2) | v2 deploy tooling: plans, dry runs on forks, read-back checks, governance proposals across chains. See its [README](deploy/v2/README.md). |
+| [`docs/partners-spec.md`](docs/partners-spec.md) | The partner program: codes, what counts, the monthly count and payouts. |
+| [`deploy/partners`](deploy/partners) | Its deploy tooling and the monthly script anyone can re-run. See its [README](deploy/partners/README.md). |
 | [`deploy/governance`](deploy/governance) | Builds a DAO proposal that acts on several chains at once. |
 | [`deploy/deployments`](deploy/deployments) | Records of every deployment, mainnet and testnet. |
 | [`deploy/scripts`](deploy/scripts), [`deploy/helpers`](deploy/helpers), [`deploy/config`](deploy/config) | The original v1 deploy script; the v1 tests reuse its helpers. |
 | [`test/solidity`](test/solidity) | Foundry-style Solidity tests (unit, fuzz, and a smart-wallet test on a Base fork). |
-| [`test/typescript`](test/typescript) | TypeScript tests: v1 in `core`, `dao`, `escrow`, `scenarios`; v2 and the deploy tooling in `v2`. |
+| [`test/typescript`](test/typescript) | TypeScript tests: v1 in `core`, `dao`, `escrow`, `scenarios`; v2 and the deploy tooling in `v2`; the partner program in `partners`. |
 | `contracts/mocks`, `contracts/test` | Test-only contracts. `contracts/test/TestImports.sol` also makes the compiler build the proxy contract the deploy uses. |
 
 ## Deployments
@@ -88,13 +101,27 @@ The Zenland DAO, which owns all of them:
 
 A named seller has 1 hour to accept an order on Ethereum and 7 days on Arbitrum and Base.
 
-Testnets (Sepolia, Arbitrum Sepolia, Base Sepolia), the stack behind the test site:
+### Partner program
+
+Mainnet, since 2026-12-30. Polygon follows with the v2 contracts. `PartnerPayouts` is owned by the DAO's timelock on
+Ethereum and by its bridge alias on Arbitrum and Base.
+
+| Contract | Address |
+|---|---|
+| PartnerCodes, Base | [`0x6F1C1e10B3F34EA6a889eE639304001C52750821`](https://basescan.org/address/0x6F1C1e10B3F34EA6a889eE639304001C52750821) |
+| PartnerPayouts, Ethereum | [`0xEaa32254a13AE01BB7AE133e07458DCCDf7D9d25`](https://etherscan.io/address/0xEaa32254a13AE01BB7AE133e07458DCCDf7D9d25) |
+| PartnerPayouts, Arbitrum and Base | [`0x5c31737C36299F520874f0bcBb3006EB2CDD37DD`](https://basescan.org/address/0x5c31737C36299F520874f0bcBb3006EB2CDD37DD) |
+
+### Testnets
+
+Sepolia, Arbitrum Sepolia and Base Sepolia, the stack used for tests:
 
 | Contract | Address |
 |---|---|
 | EscrowFactoryV2 (proxy, all three) | `0x582353Da1C83857618D582aa499aB0c8032C87Fb` |
 | EscrowImplementationV2 (all three) | `0xE9dB49695864b80D2e1Ebbf1D189F5b544bCC16f` |
 | AgentRegistryV2 (Sepolia) | `0x3C99aEC3641ba7640D4629f85e00194f6E042013` |
+| PartnerCodes (Base Sepolia) | `0x6F1C1e10B3F34EA6a889eE639304001C52750821` |
 
 ### v1, Ethereum mainnet
 
