@@ -1,5 +1,5 @@
 /**
- * @fileoverview The test Zenland DAO on Sepolia (deploy/v2/test-dao.ts, v2-plan step T1). No network: the clone
+ * @fileoverview The test Zenland DAO on Sepolia (deploy/v2/test-dao.ts). No network: the clone
  * reader and the share split. The real copy ran on Sepolia (deploy/deployments/sepolia-test-dao.json);
  * `node deploy/v2/test-dao.ts check` reads it back against mainnet.
  */
@@ -54,7 +54,7 @@ describe("deploy/v2/test-dao.ts", () => {
         assert.equal(new Set(holders).size, holders.length);
     });
 
-    it("test DAO 2 gives the largest holder's share to the test voting key; test DAO 1 kept it (Z17)", () => {
+    it("test DAO 2 gives the largest holder's share to the test voting key; test DAO 1 kept it", () => {
         assert.equal(holderOnTestnet(LARGEST_V1_HOLDER, TEST_DAOS[2].voter), getAddress(TEST_VOTER));
         assert.equal(holderOnTestnet(LARGEST_V1_HOLDER, TEST_DAOS[1].voter), getAddress(LARGEST_V1_HOLDER));
         for (const h of COPIED_HOLDERS.filter((x) => getAddress(x) !== getAddress(LARGEST_V1_HOLDER))) assert.equal(holderOnTestnet(h, TEST_VOTER), getAddress(h));
@@ -62,7 +62,7 @@ describe("deploy/v2/test-dao.ts", () => {
         assert.ok(!COPIED_HOLDERS.map((a) => getAddress(a)).includes(getAddress(TEST_VOTER)));
     });
 
-    it("test DAO 3 is test DAO 2 with the fast timings: 60 s delay, 300 s vote, 60 s timelock (Z18)", () => {
+    it("test DAO 3 is test DAO 2 with the fast timings: 60 s delay, 300 s vote, 60 s timelock", () => {
         assert.deepEqual(FAST_TIMINGS, { votingDelay: 60n, votingPeriod: 300n, minDelay: 60n });
         assert.equal(TEST_DAOS[3].timings, FAST_TIMINGS);
         assert.equal(TEST_DAOS[3].voter, TEST_DAOS[2].voter);
@@ -93,7 +93,7 @@ describe("deploy/v2/test-dao.ts", () => {
         assert.equal(m.votingDelay, 10800n, "mainnet's settings object is not changed");
     });
 
-    it("config.ts TEST_DAO is test DAO 3 as recorded on Sepolia (the testnet launch runs on it, Z18)", () => {
+    it("config.ts TEST_DAO is test DAO 3 as recorded on Sepolia (the testnet launch runs on it)", () => {
         const rec = JSON.parse(readFileSync(TEST_DAOS[SENDABLE_TEST_DAO].file, "utf8"));
         for (const k of ["token", "governor", "timelock"] as const) assert.equal(getAddress(rec[k]), TEST_DAO[k]);
     });

@@ -1,6 +1,6 @@
 /**
- * @fileoverview Builds a DAO proposal that calls contracts on Ethereum, Arbitrum, Base and Polygon
- * (docs/v2-spec.md §15.4). Reads a proposal JSON, writes the governor's propose() arguments, the ETH the executor
+ * @fileoverview Builds a DAO proposal that calls contracts on Ethereum, Arbitrum, Base and Polygon (see
+ * docs/v2-spec.md). Reads a proposal JSON, writes the governor's propose() arguments, the ETH the executor
  * must attach, and what to check on each chain afterwards. Sends nothing, needs no network.
  *
  *   node deploy/governance/build-proposal.ts deploy/governance/examples/seller-accept-time.json [--out out.json]

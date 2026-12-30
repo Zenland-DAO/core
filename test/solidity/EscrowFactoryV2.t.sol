@@ -21,8 +21,8 @@ import {MockRevertingRegistry} from "../../contracts/mocks/MockRevertingRegistry
 
 /**
  * @title EscrowFactoryV2Test
- * @notice The factory's v2 rules (docs/v2-spec.md §2–§4, §6, §12 "Offers", "F1", "Orders", "Factory").
- *         `factory` is a fresh proxy (initializeFresh), as on every chain since D23. The last section upgrades a proxy
+ * @notice The factory's v2 rules (docs/v2-spec.md): offers, orders, the open market, administration.
+ *         `factory` is a fresh proxy (initializeFresh), as on every mainnet chain. The last section upgrades a proxy
  *         made with v1 storage, as the testnet stacks are, to this code.
  */
 contract EscrowFactoryV2Test is Test {
@@ -194,7 +194,7 @@ contract EscrowFactoryV2Test is Test {
         assertEq(escrow, q.escrow, "escrow at the predicted address");
         assertEq(escrow, factory.predictEscrow(ROLE_OFFER, o.salt, seller, 2));
         assertTrue(factory.isEscrow(escrow));
-        // R6: exactly amount + fees left the buyer, nothing else
+        // exactly amount + fees left the buyer, nothing else
         assertEq(usdc.balanceOf(buyer), 0);
         assertEq(usdc.balanceOf(treasury), PROTOCOL_FEE);
         assertEq(usdc.balanceOf(agent), ASSIGN_FEE);
@@ -362,7 +362,7 @@ contract EscrowFactoryV2Test is Test {
         _accept(o, sig);
         _fund(stranger, TOTAL);
         vm.prank(stranger);
-        vm.expectRevert(); // CREATE2 collision (D4)
+        vm.expectRevert(); // CREATE2 collision
         factory.acceptOffer(o, sig);
         assertEq(usdc.balanceOf(stranger), TOTAL);
     }
@@ -387,7 +387,7 @@ contract EscrowFactoryV2Test is Test {
         factory.acceptOffer(o, sigForOther);
     }
 
-    /// @notice D13: the title is signed, so a link whose title was edited no longer verifies.
+    /// @notice The title is signed, so a link whose title was edited no longer verifies.
     function test_acceptOffer_editedTitleIsRejected() public {
         EscrowTypesV2.Offer memory o = _offer();
         bytes memory sig = _signOffer(o);
@@ -495,9 +495,9 @@ contract EscrowFactoryV2Test is Test {
         factory.acceptOffer(o, sig);
     }
 
-    // ───────────────────────────── F1: 6492 deploy call can't spend allowances ─────────────────────────────
+    // ───────────────────────────── an ERC-6492 deploy call can't spend allowances ─────────────────────────────
 
-    function test_F1_malicious6492CallCannotSpendAllowance() public {
+    function test_malicious6492CallCannotSpendAllowance() public {
         address victim = makeAddr("victim");
         address attacker = makeAddr("attacker");
         _fund(victim, 5_000e6); // victim has an open allowance to the factory
@@ -521,7 +521,7 @@ contract EscrowFactoryV2Test is Test {
         assertEq(usdc.allowance(victim, address(factory)), 5_000e6);
     }
 
-    // ───────────────────────────── open market (spec §3.6) ─────────────────────────────
+    // ───────────────────────────── open market ─────────────────────────────
 
     function test_publishOffer_rules() public {
         EscrowTypesV2.Offer memory o = _offer();
@@ -577,7 +577,7 @@ contract EscrowFactoryV2Test is Test {
         factory.acceptOffer(got, gotSig);
     }
 
-    // ───────────────────────────── private offers on-chain (D22) ─────────────────────────────
+    // ───────────────────────────── private offers on-chain ─────────────────────────────
 
     function test_publishOffer_private_emitsWithFlagFalse() public {
         EscrowTypesV2.Offer memory o = _offer(); // openMarket = false
@@ -585,7 +585,7 @@ contract EscrowFactoryV2Test is Test {
         bytes memory sig = _signOffer(o);
         bytes32 h = factory.hashOffer(o);
         vm.recordLogs();
-        vm.prank(seller); // only the seller makes a private offer public (audit A-28)
+        vm.prank(seller); // only the seller makes a private offer public
         factory.publishOffer(o, sig, "the terms");
         Vm.Log[] memory logs = vm.getRecordedLogs();
         assertEq(logs.length, 2, "OfferPublished + OfferTermsText");
@@ -653,7 +653,7 @@ contract EscrowFactoryV2Test is Test {
         factory.publishOffer(o, sig, "");
     }
 
-    /// Audit A-28: whoever holds a private offer's link (its buyer, a forwarded chat) can't put it and its terms text
+    /// Whoever holds a private offer's link (its buyer, a forwarded chat) can't put it and its terms text
     /// on-chain; only the seller chooses the short link. A listed offer may still be published by anyone.
     function test_publishOffer_private_onlyTheSeller() public {
         EscrowTypesV2.Offer memory o = _offer(); // openMarket = false, no named buyer
@@ -680,7 +680,7 @@ contract EscrowFactoryV2Test is Test {
         vm.prank(buyer);
         factory.acceptOffer(o, sig);
 
-        // the same offer listed (openMarket = true) is published by anyone, as before D22
+        // the same offer listed (openMarket = true) can be published by anyone
         EscrowTypesV2.Offer memory listed = _offer();
         listed.openMarket = true;
         listed.salt = keccak256("listed");
@@ -689,7 +689,7 @@ contract EscrowFactoryV2Test is Test {
         factory.publishOffer(listed, listedSig, "");
     }
 
-    // ───────────────────────────── orders (spec §4) ─────────────────────────────
+    // ───────────────────────────── orders ─────────────────────────────
 
     function test_createOrder_open() public {
         EscrowTypesV2.OrderParams memory p = _orderFor(address(0));
@@ -839,7 +839,7 @@ contract EscrowFactoryV2Test is Test {
         factory.upgradeToAndCall(address(next), "");
     }
 
-    /// @notice D23: only API-2 escrows can be registered (offers and orders can make no other kind).
+    /// @notice Only API-2 escrows can be registered (offers and orders can make no other kind).
     function test_registerImplementation_refusesNonApi2() public {
         address v1 = address(new EscrowImplementation());
         vm.prank(dao);
@@ -851,7 +851,7 @@ contract EscrowFactoryV2Test is Test {
         assertEq(factory.latestVersion(), 2);
     }
 
-    // ───────────────────────────── D23: no v1 path ─────────────────────────────
+    // ───────────────────────────── no v1 path ─────────────────────────────
 
     /// @notice Every function of the removed v1 path is gone: the proxy has no fallback, so each call reverts.
     function test_v1PathIsGone() public {
@@ -876,7 +876,7 @@ contract EscrowFactoryV2Test is Test {
         }
     }
 
-    // ───────────────── a proxy made with v1 storage (the testnet stacks, T7b) takes this code ─────────────────
+    // ───────────────── a proxy made with v1 storage (the testnet stacks) takes this code ─────────────────
 
     function _v1Proxy(address registry) internal returns (EscrowFactory v1, EscrowImplementation escrowV1) {
         EscrowFactory v1Impl = new EscrowFactory();
@@ -949,7 +949,7 @@ contract EscrowFactoryV2Test is Test {
         f.acceptOffer(o, sig);
     }
 
-    /// @notice D8: with a registry that reverts on every call left in slot 3, every v2 flow still runs to the end.
+    /// @notice With a registry that reverts on every call left in slot 3, every v2 flow still runs to the end.
     function test_v2FlowsNeverCallTheRegistry() public {
         (EscrowFactory v1, ) = _v1Proxy(address(new MockRevertingRegistry()));
         EscrowFactoryV2 f = _upgradeV1(address(v1));

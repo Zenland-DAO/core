@@ -20,11 +20,11 @@ import {WalletEncoding} from "./kernel/WalletEncoding.sol";
 /**
  * @title KernelSellerForkTest
  * @notice The seller is a real NYKNYC v2 wallet: Kernel 3.3 with WeightedValidator as root and one passkey guardian,
- *         on a Base fork (docs/v2-spec.md §3.3, §12 "Offers"). Covers what the mock wallet can't: Kernel's own hash
+ *         on a Base fork. Covers what the mock wallet can't: Kernel's own hash
  *         wrapping, its ERC-1271 encoding, a counterfactual wallet deployed through Erc6492Deployer, and an
  *         `approveOffer` sent by the wallet through the real EntryPoint v0.7.
  *
- *         What the passkey signs for an offer (spec §3.3 "Kernel wallets"):
+ *         What the passkey signs for an offer (see docs/v2-spec.md):
  *           offerHash = factory.hashOffer(offer)                       (Zenland EIP-712, domain "Zenland"/"2")
  *           wrapped   = EIP-712("Kernel", "0.3.3", chainId, wallet) of Kernel(bytes32 hash = offerHash)
  *           signature = 0x00 ‖ abi.encode([guardianIndex ‖ webauthn assertion over `wrapped`])
@@ -44,7 +44,7 @@ contract KernelSellerForkTest is Test {
     IEntryPoint constant ENTRY_POINT = IEntryPoint(Addresses.ENTRY_POINT);
     address payable constant BUNDLER = payable(address(0xB0B));
     bytes32 constant ROLE_OFFER = keccak256("zenland.v2.offer");
-    /// Wallet salt in NYKNYC's spec §1.1 shape (their test value).
+    /// Wallet salt in the shape NYKNYC uses (a test value).
     bytes32 constant WALLET_SALT = keccak256(abi.encode("nyknyc.v2", uint256(1), uint256(0)));
 
     uint256 constant AMOUNT = 1_000e6;

@@ -54,8 +54,10 @@ contract GasBurner {
 
 /**
  * @title FxGovernanceReceiverTest
- * @notice docs/v2-spec.md §15.3 rules 1–7, with a stand-in address for Polygon's FxChild. The real FxChild and
- *         StateReceiver path is covered by test/typescript/v2/CrossChainGovernanceFork.test.ts.
+ * @notice The receiver's rules, with a stand-in address for Polygon's FxChild. The real FxChild and StateReceiver path
+ *         is covered by test/typescript/v2/CrossChainGovernanceFork.test.ts. The rule numbers in the test names are
+ *         the ones listed in contracts/governance/FxGovernanceReceiver.sol; rule 8 is that a batch which runs out of
+ *         Polygon's 5 M gas per message is still recorded as failed.
  */
 contract FxGovernanceReceiverTest is Test {
     event MessageExecuted(uint256 indexed stateId);
@@ -288,7 +290,7 @@ contract FxGovernanceReceiverTest is Test {
         assertEq(sw.hits(), 0);
     }
 
-    /// Audit A-13: an older failed message retried after a newer one ran would undo the newer decision.
+    /// An older failed message retried after a newer one ran would undo the newer decision.
     function test_rule5_staleRetryAfterNewerMessageRefused() public {
         address treasuryOld = makeAddr("treasuryOld");
         FxGovernanceReceiver.Call[] memory older = new FxGovernanceReceiver.Call[](2);

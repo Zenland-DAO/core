@@ -1,32 +1,28 @@
 /**
- * @fileoverview Step 9: the Zenland DAO proposal that turns Ethereum's Zenland into v2 (v2-plan step 9, spec §6.4, §9,
- * §14). **Retired for mainnet by Z19 (owner 2026-12-19): the live factory is never upgraded; `--chain ethereum` is
- * refused. Kept for the testnet stacks (v1 copy + upgrade vote), default `--chain sepolia`.** Reads the chain's live state, refuses unless the deployer's part of step 2c is on chain and matches this build,
- * and writes the governor's `propose()` call with its plain-words description. Sends nothing.
+ * @fileoverview Builds the DAO proposal that upgrades a v1 factory proxy to v2: on a testnet stack (default
+ * `--chain sepolia`), whose test DAO votes on it. `--chain ethereum` is refused: the mainnet v1 factory is never upgraded.
+ * Reads the chain's live state, refuses unless the deployer's part is on chain and matches this build, and writes the
+ * governor's `propose()` call with its plain-words description. Sends nothing.
  *
  *   npx hardhat build --build-profile production
  *   node deploy/v2/proposal.ts --zip <n> [--chain sepolia] [--rpc <url>] [--audit-url <url>] [--source-url <url>]
  *   npx hardhat build                                     # back to the test build
  *
- * `--chain sepolia` builds the same proposal for the testnet launch's test DAO (v2-plan T3, config.ts TESTNET profile):
- * same code path, the test DAO's governor and timelock, and two more actions: the "2.0.0" label of version 2 on
- * Arbitrum Sepolia and Base Sepolia through the bridges (T3's cross-chain proposal, in the same vote so the owner
- * proposes and votes once). Each L2 call is simulated from the timelock's alias on its L2 before anything is written.
+ * On Sepolia the proposal goes to the test DAO's governor and timelock (config.ts TESTNET profile) and carries two more
+ * actions: the "2.0.0" label of version 2 on Arbitrum Sepolia and Base Sepolia through the bridges, so one vote also
+ * covers the cross-chain path. Each L2 call is simulated from the timelock's alias on its L2 before anything is written.
  *
- * The proposal = the Ethereum plan's DAO actions (plan.ts): `upgradeToAndCall(factoryV2Impl, 0x)` + `registerImplementation(2, escrowV2)` (D23; Z19 retired this mainnet path),
- * `setImplementationSemver(2, "2.0.0")`, and the new registry's launch values (config.ts REGISTRY_V2_LAUNCH). Arbitrum,
- * Base and Polygon need nothing from the DAO at launch: 2c's deploy leaves them fully set, owned by the alias / the
- * Polygon receiver (their semver label can ride along with a later proposal).
+ * The proposal = the plan's DAO actions (plan.ts): `upgradeToAndCall(factoryV2Impl, 0x)` + `registerImplementation(2,
+ * escrowV2)`, `setImplementationSemver(2, "2.0.0")`, and the new registry's launch values (config.ts REGISTRY_V2_LAUNCH).
  *
  * Refusals (exit 1, nothing written): the deployer's transactions aren't all on chain (the factory implementation's
  * address is a CREATE address, known only once it exists); the factory isn't on v1 any more; owners aren't the
  * timelock; the governor's timelock isn't the timelock; the v1 registry's live parameters moved away from
  * REGISTRY_V2_LAUNCH; the v1 storage the upgrade relies on (`_initialized` = 1) changed.
  *
- * Writes deploy/v2/out/step9-proposal.json (builder output + proposal id + propose/vote/queue/execute calldata) and
- * deploy/v2/out/step9-proposal.md (the description and how to submit); `--chain sepolia` writes
- * step9-proposal.sepolia.{json,md}. Fork rehearsal through the real governor:
- * `ZENLAND_FORK=1 npx hardhat test nodejs --build-profile production test/typescript/v2/Step9ProposalFork.test.ts`.
+ * Writes deploy/v2/out/upgrade-proposal.<chain>.json (builder output + proposal id + propose/vote/queue/execute calldata)
+ * and the same name .md (the description and how to submit). Fork rehearsal through a real governor:
+ * `ZENLAND_FORK=1 npx hardhat test nodejs --build-profile production test/typescript/v2/UpgradeProposalFork.test.ts`.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -79,12 +75,12 @@ export function proposalId(p: Proposal): bigint {
     );
 }
 
-export interface Step9Options {
-    /** The ZIP number in the title (ZIP-002 set Ethereum's seller accept time; check the governor for the next free one). */
+export interface UpgradeProposalOptions {
+    /** The ZIP number in the title (ZIP = Zenland Improvement Proposal; check the governor for the next free one). */
     zip: number;
-    /** Public part of the security review (audit/summary.md above "Owner only"), published before the proposal. */
+    /** Where the summary of the security review can be read. */
     auditUrl: string;
-    /** Where the deployed sources can be read (the `v2` branch or a tag of Zenland-DAO/core, pushed at launch). */
+    /** Where the deployed sources can be read (the `v2` branch or a tag of Zenland-DAO/core). */
     sourceUrl: string;
 }
 
@@ -93,7 +89,7 @@ export const DEFAULT_URLS = {
     sourceUrl: "https://github.com/Zenland-DAO/core/tree/v2",
 } as const;
 
-export class Step9Refused extends Error {}
+export class UpgradeProposalRefused extends Error {}
 
 const usd = (wad: bigint) => `$${formatUnits(wad, 18)}`;
 
@@ -107,9 +103,9 @@ export function builderChain(name: ChainName): BuilderChain {
         base: "base",
         baseSepolia: "base",
         polygon: "polygon",
-        sepoliaF3: "ethereum",
-        arbitrumSepoliaF3: "arbitrum",
-        baseSepoliaF3: "base",
+        sepoliaLaunchTest: "ethereum",
+        arbitrumSepoliaLaunchTest: "arbitrum",
+        baseSepoliaLaunchTest: "base",
     };
     return map[name];
 }
@@ -125,7 +121,7 @@ function wordsFor(chain: ChainConfig) {
     };
 }
 
-/** An L2 action that rides along with the upgrade (testnet: the version-2 label on each L2, T3's cross-chain part). */
+/** An L2 action that rides along with the upgrade (testnet: the version-2 label on each L2). */
 export interface L2Action {
     chain: ChainConfig;
     target: Address;
@@ -134,7 +130,7 @@ export interface L2Action {
 }
 
 /** The plain-words description (title + summary; the builder appends the call list). */
-export function step9Text(plan: Plan, o: Step9Options, chain: ChainConfig = V1_CHAINS.ethereum, l2: L2Action[] = []): { title: string; summary: string } {
+export function upgradeProposalText(plan: Plan, o: UpgradeProposalOptions, chain: ChainConfig = V1_CHAINS.ethereum, l2: L2Action[] = []): { title: string; summary: string } {
     const a = plan.addresses;
     const r = REGISTRY_V2_LAUNCH;
     const w = wordsFor(chain);
@@ -193,22 +189,22 @@ export function step9Text(plan: Plan, o: Step9Options, chain: ChainConfig = V1_C
  * The proposal input from an Ethereum-side plan (Ethereum, or the testnet launch's Sepolia) whose deployer part is
  * done, plus any L2 actions (testnet only). Pure.
  */
-export function step9Input(plan: Plan, o: Step9Options, chain: ChainConfig = V1_CHAINS.ethereum, l2: L2Action[] = []): ProposalInput {
+export function upgradeProposalInput(plan: Plan, o: UpgradeProposalOptions, chain: ChainConfig = V1_CHAINS.ethereum, l2: L2Action[] = []): ProposalInput {
     if (plan.chain !== chain.name || chain.mode !== "upgrade") {
-        throw new Step9Refused(`step 9 is the proposal of an upgrade chain (ethereum, sepolia), not ${plan.chain}'s`);
+        throw new UpgradeProposalRefused(`this proposal is for an upgrade chain (ethereum, sepolia), not ${plan.chain}'s`);
     }
     for (const x of l2) {
-        if (x.chain.profile !== chain.profile || x.chain.mode !== "fresh") throw new Step9Refused(`${x.chain.name} is not a new chain of ${chain.name}'s profile`);
+        if (x.chain.profile !== chain.profile || x.chain.mode !== "fresh") throw new UpgradeProposalRefused(`${x.chain.name} is not a new chain of ${chain.name}'s profile`);
     }
     if (plan.txs.length > 0) {
-        throw new Step9Refused(
+        throw new UpgradeProposalRefused(
             `the deployer's part isn't on chain yet: ${plan.txs.length} transaction(s) left from nonce ${plan.startNonce} ` +
                 `(node deploy/v2/print-plan.ts ethereum). The factory implementation's address is known only once it exists.`,
         );
     }
-    if (!plan.addresses.registryV2) throw new Step9Refused("no AgentRegistryV2 found on Ethereum");
-    if (!plan.daoActions.some((x) => x.signature.startsWith("upgradeToAndCall"))) throw new Step9Refused("no upgrade in the plan's DAO actions");
-    const { title, summary } = step9Text(plan, o, chain, l2);
+    if (!plan.addresses.registryV2) throw new UpgradeProposalRefused("no AgentRegistryV2 found on Ethereum");
+    if (!plan.daoActions.some((x) => x.signature.startsWith("upgradeToAndCall"))) throw new UpgradeProposalRefused("no upgrade in the plan's DAO actions");
+    const { title, summary } = upgradeProposalText(plan, o, chain, l2);
     const arg = (v: unknown) => (typeof v === "bigint" ? v.toString() : v);
     return {
         ...(chain.profile.name === "testnet" ? { network: "sepolia" as const, timelock: chain.profile.timelock } : {}),
@@ -224,7 +220,7 @@ export function step9Input(plan: Plan, o: Step9Options, chain: ChainConfig = V1_
 /**
  * The L2 actions that ride along with the testnet upgrade: each new chain's own DAO actions (the version-2 label),
  * once its stack is deployed and owned by the alias, each simulated from the alias on its L2 (a Base deposit that
- * fails is not replayable). Mainnet has none: its labels can come with a later proposal (spec §10).
+ * fails is not replayable). Mainnet has none.
  */
 export async function l2LabelActions(chain: ChainConfig, release: Release, clients: Partial<Record<ChainName, PublicClient>> = {}): Promise<L2Action[]> {
     if (chain.profile.name !== "testnet") return [];
@@ -232,15 +228,15 @@ export async function l2LabelActions(chain: ChainConfig, release: Release, clien
     for (const l2 of Object.values(TESTNET_CHAINS).filter((c) => c.mode === "fresh")) {
         const client = clients[l2.name] ?? (createPublicClient({ transport: http(l2.rpc) }) as PublicClient);
         const plan = buildPlan(await readChainState(client, l2, release), l2, release);
-        if (plan.txs.length > 0) throw new Step9Refused(`${l2.name}: the deployer's part isn't on chain yet (${plan.txs.length} transaction(s) left)`);
+        if (plan.txs.length > 0) throw new UpgradeProposalRefused(`${l2.name}: the deployer's part isn't on chain yet (${plan.txs.length} transaction(s) left)`);
         const owner = await client.readContract({ address: l2.profile.factoryProxy, abi: READ_ABI, functionName: "owner" });
-        if (owner.toLowerCase() !== l2.profile.timelockAlias.toLowerCase()) throw new Step9Refused(`${l2.name}: factory owner is ${owner}, not the alias`);
+        if (owner.toLowerCase() !== l2.profile.timelockAlias.toLowerCase()) throw new UpgradeProposalRefused(`${l2.name}: factory owner is ${owner}, not the alias`);
         for (const x of plan.daoActions) {
             const data = encodeFunctionData({ abi: parseAbi([`function ${x.signature}`]), args: x.args as any });
             try {
                 await client.call({ account: l2.profile.timelockAlias, to: x.target, data });
             } catch (e) {
-                throw new Step9Refused(`${l2.name}: ${x.signature} from the alias would revert: ${(e as Error).message.split("\n")[0]}`);
+                throw new UpgradeProposalRefused(`${l2.name}: ${x.signature} from the alias would revert: ${(e as Error).message.split("\n")[0]}`);
             }
             out.push({ chain: l2, target: x.target, signature: x.signature, args: x.args });
         }
@@ -252,10 +248,10 @@ export async function l2LabelActions(chain: ChainConfig, release: Release, clien
  * Reads Ethereum (or Sepolia for the test DAO, or a fork of either), checks everything the proposal relies on, and
  * builds it. `l2Clients` overrides the L2 readers (testnet only; default: each chain's public RPC).
  */
-export async function buildStep9(
+export async function buildUpgradeProposal(
     client: PublicClient,
     release: Release,
-    o: Step9Options,
+    o: UpgradeProposalOptions,
     chain: ChainConfig = V1_CHAINS.ethereum,
     l2Clients: Partial<Record<ChainName, PublicClient>> = {},
 ) {
@@ -263,30 +259,30 @@ export async function buildStep9(
     const state = await readChainState(client, chain, release);
     const plan = buildPlan(state, chain, release);
     const l2 = await l2LabelActions(chain, release, l2Clients);
-    const input = step9Input(plan, o, chain, l2);
+    const input = upgradeProposalInput(plan, o, chain, l2);
 
     const read = <T>(address: Address, functionName: string, abi: readonly unknown[] = READ_ABI) =>
         client.readContract({ address, abi: abi as any, functionName: functionName as any }) as Promise<T>;
     const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
     if (!state.proxy.implementation || !same(state.proxy.implementation, ETHEREUM_EXISTING.factoryImplV1)) {
-        throw new Step9Refused(`the factory's implementation is ${state.proxy.implementation}, not v1 ${ETHEREUM_EXISTING.factoryImplV1}: already upgraded?`);
+        throw new UpgradeProposalRefused(`the factory's implementation is ${state.proxy.implementation}, not v1 ${ETHEREUM_EXISTING.factoryImplV1}: already upgraded?`);
     }
-    if (state.proxy.initialized !== 1n) throw new Step9Refused(`factory _initialized is ${state.proxy.initialized}, not 1 (spec §9)`);
+    if (state.proxy.initialized !== 1n) throw new UpgradeProposalRefused(`factory _initialized is ${state.proxy.initialized}, not 1`);
     for (const [what, address] of [["factory", FACTORY_PROXY], ["AgentRegistryV2", plan.addresses.registryV2!]] as const) {
         const owner = await read<Address>(address, "owner");
-        if (!same(owner, TIMELOCK)) throw new Step9Refused(`${what} owner is ${owner}, not the timelock`);
+        if (!same(owner, TIMELOCK)) throw new UpgradeProposalRefused(`${what} owner is ${owner}, not the timelock`);
     }
     const governorTimelock = await read<Address>(GOVERNOR, "timelock", GOVERNOR_ABI);
-    if (!same(governorTimelock, TIMELOCK)) throw new Step9Refused(`governor ${GOVERNOR}'s timelock is ${governorTimelock}`);
+    if (!same(governorTimelock, TIMELOCK)) throw new UpgradeProposalRefused(`governor ${GOVERNOR}'s timelock is ${governorTimelock}`);
     const v1 = await read<readonly bigint[]>(ETHEREUM_EXISTING.agentRegistryV1, "getParameters");
     const launch = Object.values(REGISTRY_V2_LAUNCH);
     if (v1.some((v, i) => v !== launch[i])) {
-        throw new Step9Refused(`the v1 registry's parameters are now ${v1.join(", ")}, not ${launch.join(", ")}: update REGISTRY_V2_LAUNCH (config.ts)`);
+        throw new UpgradeProposalRefused(`the v1 registry's parameters are now ${v1.join(", ")}, not ${launch.join(", ")}: update REGISTRY_V2_LAUNCH (config.ts)`);
     }
 
-    // The profile's own timelock (it was checked against the governor above): the retired V1 profile's is the old DAO's,
-    // which the builder no longer takes from the launch file (Z19); the CLI refuses --chain ethereum anyway.
+    // The profile's own timelock (it was checked against the governor above), not the launch file's: the retired v1
+    // mainnet profile belongs to the first DAO.
     const proposal = buildProposal(input, { timelock: TIMELOCK });
     const id = proposalId(proposal);
     const hashed = (await client.readContract({
@@ -295,7 +291,7 @@ export async function buildStep9(
         functionName: "hashProposal",
         args: [proposal.governor.targets, proposal.governor.values, proposal.governor.calldatas, proposal.descriptionHash],
     })) as bigint;
-    if (hashed !== id) throw new Step9Refused(`governor's hashProposal ${hashed} ≠ local id ${id}`);
+    if (hashed !== id) throw new UpgradeProposalRefused(`governor's hashProposal ${hashed} ≠ local id ${id}`);
 
     const g = proposal.governor;
     const calls = {
@@ -313,10 +309,10 @@ export async function buildStep9(
     return { chain, plan, input, proposal, proposalId: id, calls, timing };
 }
 
-export type Step9 = Awaited<ReturnType<typeof buildStep9>>;
+export type UpgradeProposal = Awaited<ReturnType<typeof buildUpgradeProposal>>;
 
-/** The page the owner (or step 12's runbook) reads: description, then how to submit. */
-export function step9Markdown(s: Step9): string {
+/** The page for whoever submits it: description, then how to submit. */
+export function upgradeProposalMarkdown(s: UpgradeProposal): string {
     const h = (sec: bigint) => `${Number(sec) / 3600} h`;
     const { governor: GOVERNOR, timelock: TIMELOCK, proposer } = s.chain.profile;
     const w = wordsFor(s.chain);
@@ -332,9 +328,8 @@ export function step9Markdown(s: Step9): string {
         `Voting starts ${h(s.timing.votingDelay)} after proposing and lasts ${h(s.timing.votingPeriod)}; then queue, wait ${h(s.timing.timelockDelay)}, execute.`,
         `Execute attaches ${s.proposal.executeValueWei} wei (an Arbitrum ticket's gas; Ethereum and Base actions cost nothing extra). Anyone may queue and execute.`,
         "",
-        "Before proposing: re-run `node docs/v2-spec/check-factory-layout.mjs` and the fork rehearsal",
-        "(`ZENLAND_FORK=1 npx hardhat test nodejs --build-profile production test/typescript/v2/Step9ProposalFork.test.ts`),",
-        "both against that day's chain.",
+        "Before proposing: re-run the fork rehearsal against that day's chain",
+        "(`ZENLAND_FORK=1 npx hardhat test nodejs --build-profile production test/typescript/v2/UpgradeProposalFork.test.ts`).",
         "",
         "| Step | From | To | Calldata |",
         "|---|---|---|---|",
@@ -350,9 +345,9 @@ export function step9Markdown(s: Step9): string {
     ].join("\n");
 }
 
-/** Where proposal.ts writes and govern.ts reads a chain's proposal (mainnet keeps the runbook's step9-proposal.*). */
+/** Where proposal.ts writes and govern.ts reads a chain's proposal (ethereum: upgrade-proposal.*, without the chain's name). */
 export function proposalPaths(chainName: ChainName): { json: URL; md: URL } {
-    const base = chainName === "ethereum" ? "step9-proposal" : `step9-proposal.${chainName}`;
+    const base = chainName === "ethereum" ? "upgrade-proposal" : `upgrade-proposal.${chainName}`;
     return { json: new URL(`./out/${base}.json`, import.meta.url), md: new URL(`./out/${base}.md`, import.meta.url) };
 }
 
@@ -368,16 +363,15 @@ async function main() {
         process.exit(2);
     }
     const chainName = opt("--chain") ?? "sepolia";
-    // Z19: the live factory is never upgraded, so step 9's mainnet proposal is retired; this builds the testnet stacks' vote.
-    if (chainName === "ethereum") throw new Error("Z19: step 9's mainnet upgrade is retired (the live factory is never upgraded); --chain sepolia only");
+    if (chainName === "ethereum") throw new Error("the mainnet v1 factory is never upgraded; --chain sepolia only");
     const chain = chainByName(chainName);
     const rpc = opt("--rpc") ?? chain.rpc;
     const client = createPublicClient({ transport: http(rpc) }) as PublicClient;
-    let s: Step9;
+    let s: UpgradeProposal;
     try {
         const urls = { auditUrl: opt("--audit-url") ?? DEFAULT_URLS.auditUrl, sourceUrl: opt("--source-url") ?? DEFAULT_URLS.sourceUrl };
-        if ((await client.getChainId()) !== chain.chainId) throw new Step9Refused(`${rpc} is not ${chain.name}`);
-        s = await buildStep9(client, loadRelease({ deployer: chain.profile.deployer }), { zip, ...urls }, chain);
+        if ((await client.getChainId()) !== chain.chainId) throw new UpgradeProposalRefused(`${rpc} is not ${chain.name}`);
+        s = await buildUpgradeProposal(client, loadRelease({ deployer: chain.profile.deployer }), { zip, ...urls }, chain);
     } catch (e) {
         console.error(`refused: ${(e as Error).message}`);
         process.exit(1);
@@ -386,7 +380,7 @@ async function main() {
     mkdirSync(new URL("./out/", import.meta.url), { recursive: true });
     const json = proposalToJson({ ...s.proposal, proposalId: s.proposalId, calls: s.calls, timing: s.timing } as unknown as Proposal);
     writeFileSync(paths.json, json + "\n");
-    writeFileSync(paths.md, step9Markdown(s));
+    writeFileSync(paths.md, upgradeProposalMarkdown(s));
     console.log(s.proposal.governor.description);
     console.log(`proposal id ${s.proposalId}; ${s.proposal.messages.length} timelock calls; written to ${paths.json.pathname}, .md`);
 }

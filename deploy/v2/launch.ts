@@ -1,6 +1,6 @@
 /**
- * @fileoverview The Z19 launch values: what only the owner (W35's deploy key) and DAOLand (the new Zenland DAO) can
- * fill in, read from deploy/v2/mainnet-launch.json. `null` until each exists.
+ * @fileoverview The launch values: the mainnet deployer and the addresses of the Zenland DAO that owns the stack, read
+ * from deploy/v2/mainnet-launch.json. `null` while one isn't known.
  *
  * Its own file, with no imports from the rest of the tooling, because both deploy/v2/config.ts (the fresh stack's
  * owners) and deploy/governance/crossChain.ts (the mainnet timelock of every cross-chain proposal) read it, and
@@ -11,9 +11,9 @@ import { readFileSync } from "node:fs";
 import { getAddress, type Address } from "viem";
 
 export interface MainnetLaunch {
-    /** W35: the new deploy key; nothing sent from it before the launch, nonce 0 on all 4 chains. */
+    /** The deploy key's address. It must send nothing before the deploy: nonce 0 on every chain it deploys to. */
     deployer: Address | null;
-    /** The new Zenland DAO's timelock on Ethereum (DAOLand): owner on Ethereum, alias owner on L2s, Polygon's root. */
+    /** The Zenland DAO's timelock on Ethereum: owner on Ethereum, alias owner on L2s, Polygon's root. */
     timelock: Address | null;
     /** Its governor (proposals); not needed by the deploy itself. */
     governor: Address | null;

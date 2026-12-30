@@ -1,5 +1,5 @@
 /**
- * @fileoverview The testnet stack (deploy/v2/testnet.ts, v2-plan step 8): its fixed plan from the test key's nonce 0,
+ * @fileoverview The testnet stack (deploy/v2/testnet.ts): its fixed plan from the test key's nonce 0,
  * the addresses it promises, and what each transaction carries. No network. The real thing ran on Sepolia
  * (deploy/deployments/sepolia-v2.json); `node deploy/v2/testnet.ts check` reads it back.
  */
@@ -79,7 +79,7 @@ describe("deploy/v2/testnet.ts", () => {
     it("still plans the addresses live on Sepolia (deploy/deployments/sepolia-v2.json)", () => {
         const live = JSON.parse(readFileSync(new URL("../../../deploy/deployments/sepolia-v2.json", import.meta.url), "utf8"));
         // CREATE addresses depend only on the nonce, so they still match. The CreateX ones (sigDeployer, escrowV2)
-        // depend on the exact bytes, metadata hash included: the comment-only cleanup of v2-plan C1 changed that hash,
+        // depend on the exact bytes, metadata hash included: a later comment-only edit changed that hash,
         // so today's build plans new CreateX addresses for them and the live 2026-12-16 ones stay as recorded.
         const keys = ["testUsdc", "testDaoToken", "feeManager", "factoryImpl", "factory", "agentRegistryV2"] as const;
         for (const k of keys) assert.equal(plan.stack[k], getAddress(live[k]), k);
@@ -97,7 +97,7 @@ describe("deploy/v2/testnet.ts on the rehearsal L2s (Arbitrum Sepolia, Base Sepo
             assert.throws(() => buildTestnetPlan(net, release), /rehearsal timelock first/);
         });
 
-        it(`${name}: owned as mainnet's L2s are: factory, FeeManager and treasury = the alias; 7 days (Z13)`, () => {
+        it(`${name}: owned as mainnet's L2s are: factory, FeeManager and treasury = the alias; 7 days`, () => {
             assert.equal(l2.stack.owner, alias);
             const proxy = l2.txs.find((t) => t.kind === "proxy")!;
             const { args } = decodeDeployData({ abi: release.ERC1967Proxy.abi, bytecode: release.ERC1967Proxy.bytecode, data: proxy.data });

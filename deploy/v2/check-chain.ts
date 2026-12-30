@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Reads back every value step 2c set (and, on Ethereum, the DAO upgrade) and compares it with
+ * @fileoverview Reads back every value the deploy (and the DAO's proposal after it) set and compares it with
  * config.ts and the production build. Read-only.
  *
  *   npx hardhat build --build-profile production
  *   node deploy/v2/check-chain.ts [ethereum|arbitrum|base|polygon ...]     (default: all four)
- *   node deploy/v2/check-chain.ts sepolia arbitrumSepolia baseSepolia      (the testnet launch, v2-plan T2)
+ *   node deploy/v2/check-chain.ts sepolia arbitrumSepolia baseSepolia      (the testnet stack)
  *
  * Exit code 1 if any line FAILs. Before the deploy every chain fails (nothing is there yet): that is expected.
  */
@@ -20,7 +20,7 @@ let failed = false;
 for (const name of names) {
     const chain = chainByName(name);
     if (chain.profile.missing?.length) {
-        console.log(`${name}: nothing to check yet: deploy/v2/mainnet-launch.json lacks ${chain.profile.missing.join(", ")} (Z19)\n`);
+        console.log(`${name}: nothing to check yet: deploy/v2/mainnet-launch.json lacks ${chain.profile.missing.join(", ")}\n`);
         continue;
     }
     const release = loadRelease({ deployer: chain.profile.deployer });

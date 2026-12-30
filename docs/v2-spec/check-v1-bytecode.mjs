@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v2 spec §9 check 2: does this repo's v1 source, built with the `production` profile, reproduce the code deployed on
+// Does this repo's v1 source, built with the `production` profile, reproduce the code deployed on
 // Ethereum? If yes, the storage layout compared in test/typescript/v2/StorageLayout.test.ts is the deployed one.
 //
 // Read-only (eth_getCode on a public RPC). Run from core/:

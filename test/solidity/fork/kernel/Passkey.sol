@@ -4,7 +4,7 @@ pragma solidity ^0.8.28;
 import {Vm} from "forge-std/Vm.sol";
 
 /// A test passkey: a P-256 key that produces WebAuthn assertions the way a browser does for
-/// `app.nyknyc.app` (spec §1.2, N16), in the format WeightedValidator's `_checkR1Sig` decodes:
+/// `app.nyknyc.app`, in the format WeightedValidator's `_checkR1Sig` decodes:
 /// `abi.encode(authenticatorData, clientDataJSON, responseTypeLocation, r, s, usePrecompiled)`.
 library Passkey {
     Vm private constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
@@ -50,7 +50,7 @@ library Passkey {
     }
 
     function sign(Key memory key, bytes32 challenge, Options memory opts) internal pure returns (bytes memory) {
-        // rpIdHash ‖ flags ‖ signCount. The chain never checks the rpIdHash (spec §1.2); the API does at registration.
+        // rpIdHash ‖ flags ‖ signCount. The chain never checks the rpIdHash; NYKNYC's API does at registration.
         bytes memory authenticatorData = abi.encodePacked(sha256("app.nyknyc.app"), opts.flags, uint32(1));
         string memory clientDataJSON = string.concat(
             CLIENT_DATA_PREFIX,

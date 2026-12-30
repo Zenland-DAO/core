@@ -1,5 +1,5 @@
 {
-  "step": "T7b",
+  "step": "testnet upgrade 1",
   "factoryProxy": "0x582353Da1C83857618D582aa499aB0c8032C87Fb",
   "implementation": "0xf9d86c8fc089ee6cF3cb15f440895949d2A0a635",
   "deployer": "0x43095a35f6374545668F356CF9de0897e9c2Ae72",

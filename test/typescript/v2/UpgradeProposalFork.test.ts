@@ -1,14 +1,14 @@
 /**
- * @fileoverview Step 9 rehearsal on an Ethereum fork: the DAO proposal built by deploy/v2/proposal.ts goes through the
- * real Zenland governor and timelock (propose → vote → queue → execute), then every step-2c/step-9 check passes.
+ * @fileoverview The v1 → v2 upgrade proposal on an Ethereum fork: the DAO proposal built by deploy/v2/proposal.ts goes
+ * through a real governor and timelock, the first Zenland DAO's (propose → vote → queue → execute), then every check
+ * passes. The mainnet v1 factory is never upgraded; it is used here because its state and its DAO are real.
  *
  * Runs only with ZENLAND_FORK=1 (public RPC; everything happens in a local fork, nothing is sent to a chain), on the
- * production build (the test build's factory is past 24 KB since D21; the fork keeps the real size limit):
- *   ZENLAND_FORK=1 npx hardhat test nodejs --build-profile production test/typescript/v2/Step9ProposalFork.test.ts
+ * production build (the test build's factory is past 24 KB; the fork keeps the real size limit):
+ *   ZENLAND_FORK=1 npx hardhat test nodejs --build-profile production test/typescript/v2/UpgradeProposalFork.test.ts
  *
- * Run it again just before the real proposal (v2-plan step 12): if the deployer's part is already on mainnet, the
- * test uses it as it is; otherwise it sends it first on the fork, as the impersonated deployer.
- * With the production build the addresses are the real ones (escrow v2 0x8433…3beb, implementation at nonce 125).
+ * If the deployer's part is already on the forked chain, the test uses it as it is; otherwise it sends it first on the
+ * fork, as the impersonated deployer.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -19,7 +19,7 @@ import { parseEther, type Address, type Hex } from "viem";
 import { V1_CHAINS, DEPLOYER, FACTORY_PROXY, GOVERNOR, REGISTRY_V2_LAUNCH, TIMELOCK } from "../../../deploy/v2/config.ts";
 import { runChecks } from "../../../deploy/v2/check.ts";
 import { planOnFork, sendOnFork } from "../../../deploy/v2/forkRun.ts";
-import { DEFAULT_URLS, GOVERNOR_ABI, buildStep9, step9Markdown, Step9Refused } from "../../../deploy/v2/proposal.ts";
+import { DEFAULT_URLS, GOVERNOR_ABI, buildUpgradeProposal, upgradeProposalMarkdown, UpgradeProposalRefused } from "../../../deploy/v2/proposal.ts";
 import { loadRelease } from "../../../deploy/v2/release.ts";
 
 const RUN = process.env.ZENLAND_FORK === "1";
@@ -29,7 +29,7 @@ const OPTS = { zip: 3, ...DEFAULT_URLS };
 /** OpenZeppelin Governor's ProposalState. */
 const STATE = { Pending: 0, Active: 1, Defeated: 3, Succeeded: 4, Queued: 5, Executed: 7 } as const;
 
-describe("step 9 on an Ethereum fork: the proposal through the real governor (ZENLAND_FORK=1)", { skip: !RUN }, () => {
+describe("the upgrade proposal on an Ethereum fork, through the real governor (ZENLAND_FORK=1)", { skip: !RUN }, () => {
     it("propose → vote → queue → execute; then every check passes and the v1 values stay", async () => {
         const conn: any = await hre.network.connect("ethereumFork");
         const { networkHelpers } = conn;
@@ -39,14 +39,14 @@ describe("step 9 on an Ethereum fork: the proposal through the real governor (ZE
         // 0. The proposal needs the deployer's 4 transactions on chain first (the implementation is a CREATE address).
         const plan = await planOnFork(conn, V1_CHAINS.ethereum, release);
         if (plan.txs.length > 0) {
-            await assert.rejects(buildStep9(pc, release, OPTS), (e: Error) => e instanceof Step9Refused && /deployer's part/.test(e.message));
+            await assert.rejects(buildUpgradeProposal(pc, release, OPTS), (e: Error) => e instanceof UpgradeProposalRefused && /deployer's part/.test(e.message));
             await sendOnFork(conn, plan);
         }
-        const s = await buildStep9(pc, release, OPTS);
-        assert.equal(s.proposal.governor.targets.length, 4); // upgrade, registerImplementation(2) (D23), semver, registry
+        const s = await buildUpgradeProposal(pc, release, OPTS);
+        assert.equal(s.proposal.governor.targets.length, 4); // upgrade, registerImplementation(2), semver, registry
         // The text as it would be proposed today (deploy/v2/out is not committed).
         mkdirSync(new URL("../../../deploy/v2/out/", import.meta.url), { recursive: true });
-        writeFileSync(new URL("../../../deploy/v2/out/step9-proposal.fork.md", import.meta.url), step9Markdown(s));
+        writeFileSync(new URL("../../../deploy/v2/out/upgrade-proposal.fork.md", import.meta.url), upgradeProposalMarkdown(s));
         const before = await runChecks(pc, V1_CHAINS.ethereum, release);
         assert.equal(before.failed, 0, before.lines.filter((l) => l.status === "FAIL").map((l) => `${l.what}: ${l.detail}`).join("\n"));
         assert.equal(before.pending, 2, "factory upgrade + registry minimum");
@@ -95,7 +95,7 @@ describe("step 9 on an Ethereum fork: the proposal through the real governor (ZE
         // 4. Nothing else changed hands, and the same proposal can't be built (or run) twice.
         const owner = await pc.readContract({ address: FACTORY_PROXY, abi: [{ type: "function", name: "owner", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] }], functionName: "owner" });
         assert.equal((owner as string).toLowerCase(), TIMELOCK.toLowerCase());
-        await assert.rejects(buildStep9(pc, release, OPTS), /not v1 .*already upgraded/);
+        await assert.rejects(buildUpgradeProposal(pc, release, OPTS), /not v1 .*already upgraded/);
         await assert.rejects(send(stranger.account.address, s.calls.execute));
     });
 });

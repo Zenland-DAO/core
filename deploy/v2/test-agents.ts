@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Test agents on Sepolia (v2-plan step T3b, owner 2026-12-18, Z18): the testnet had no agents, so
- * new.zen.land's agent picker and zen.land/agents were empty. Three agents join test DAO 3's stack's
- * `AgentRegistryV2`, and a fourth joins only the v1 registry copy so the "move my stake" page has someone to move.
+ * @fileoverview Test agents on Sepolia, so an app on the testnet stack has agents to show. Three join
+ * `AgentRegistryV2` of test DAO 3's stack, and a fourth joins only the v1 registry copy, to test moving a stake from the
+ * old registry to the new one.
  *
  *   node deploy/v2/test-agents.ts plan  [--rpc <url>]                                    read-only: amounts, what is left
  *   TESTNET_KEY_FILE=<test key json> TEST_AGENTS_KEY_FILE=<agents json> node deploy/v2/test-agents.ts send [--rpc <anvil fork>]
@@ -13,9 +13,9 @@
  *   the four agent keys in TEST_AGENTS receive or sign (the key file's addresses must match them exactly).
  * - Stakes come from the registries' minimums read live (A and B: the minimum; C: 10× the stablecoin and 5× the tZEN
  *   minimum; D: the v1 copy's minimum), so a DAO vote that raises them doesn't break this script. Every amount has a
- *   cap (CAPS) so a raised minimum or a typo can't drain the test key the whole run lives on.
- * - The stake's stablecoin is Circle's Sepolia USDC, the only token the stack's FeeManager lists. No run key holds
- *   any and Circle's faucet needs a browser, so the test key buys it with test ETH from the Uniswap v3 WETH/USDC pool
+ *   cap (CAPS) so a raised minimum or a typo can't drain the test key.
+ * - The stake's stablecoin is Circle's Sepolia USDC, the only token the stack's FeeManager lists. Circle's
+ *   faucet needs a browser, so the test key buys it with test ETH from the Uniswap v3 WETH/USDC pool
  *   on Sepolia (quote first, at most CAPS.swapEth, minimum out = what is missing). tZEN comes from the test key's
  *   reserve (test DAO 3's token, test-dao.ts).
  * - Resumable: an agent already registered is skipped, transfers top up only what is missing. Hashes go to
@@ -48,7 +48,7 @@ const CORE = fileURLToPath(new URL("../../", import.meta.url));
 const RECORD = `${CORE}deploy/deployments/testnet-launch-3/sepolia-test-agents.json`;
 const SEPOLIA = TESTNET_CHAINS.sepolia;
 
-/** Test DAO 3's stack on Sepolia (T2c, deploy/deployments/testnet-launch-3/). */
+/** Test DAO 3's stack on Sepolia (deploy/deployments/testnet-launch-3/). */
 export const SEPOLIA_STACK = {
     registryV2: "0x3C99aEC3641ba7640D4629f85e00194f6E042013",
     registryV1: TESTNET.ethereum.agentRegistryV1,

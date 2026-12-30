@@ -1,6 +1,6 @@
 /**
- * @fileoverview The bytecode step 2c deploys: Hardhat artifacts of the `production` build profile (spec §10: one
- * build, the same bytes on every chain), plus the address math (CREATE, CreateX CREATE2) and code comparison.
+ * @fileoverview The bytecode the tools deploy: Hardhat artifacts of the `production` build profile (one build,
+ * the same bytes on every chain), plus the address math (CREATE, CreateX CREATE2) and code comparison.
  *
  * Pure apart from reading `artifacts/` from disk. Refuses artifacts that weren't built with the production settings
  * (`npx hardhat build --build-profile production`), because the default profile (runs 1, for tests) gives different

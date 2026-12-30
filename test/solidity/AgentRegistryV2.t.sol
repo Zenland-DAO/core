@@ -17,8 +17,8 @@ import {EscrowEvents} from "../../contracts/libraries/EscrowEvents.sol";
 
 /**
  * @title AgentRegistryV2Test
- * @notice docs/v2-spec.md §14: register, stake, requestUnstake → cooldown → withdraw, slash and freeze by the owner
- *         (the timelock in production), parameters and their bounds, and the money invariant (§14.2 rule 5):
+ * @notice Register, stake, requestUnstake → cooldown → withdraw, slash and freeze by the owner
+ *         (the timelock in production), parameters and their bounds, and the money invariant:
  *         for each token, the registry's balance == the sum of the recorded stakes. `_checkBalances` runs after
  *         every money-moving call.
  */
@@ -86,7 +86,7 @@ contract AgentRegistryV2Test is Test {
         return registry.getAgentInfo(who);
     }
 
-    /// @dev §14.2 rule 5: balance of each token == sum of recorded stakes.
+    /// @dev Balance of each token == sum of recorded stakes.
     function _checkBalances() internal view {
         uint256 sumUsdc;
         uint256 sumDai;
@@ -197,7 +197,7 @@ contract AgentRegistryV2Test is Test {
         registry.setFrozen(agent, false, "");
     }
 
-    /// @dev §14.1: the agents site reuses today's calls, so the shared functions keep v1's selectors.
+    /// @dev Apps written for the v1 registry reuse their calls, so the shared functions keep v1's selectors.
     function test_sharedFunctionsKeepV1Selectors() public pure {
         bytes4[2][20] memory pairs = [
             [IAgentRegistryV2.registerAgent.selector, IAgentRegistry.registerAgent.selector],
@@ -230,7 +230,7 @@ contract AgentRegistryV2Test is Test {
         for (uint256 i; i < pairs.length; i++) assertEq(pairs[i][0], pairs[i][1]);
     }
 
-    /// @dev Z11: no escrow talks to this registry; v1's escrow hooks don't exist here.
+    /// @dev No escrow talks to this registry; v1's escrow hooks don't exist here.
     function test_noEscrowHooks() public {
         _register(agent);
         (bool ok,) = address(registry).call(abi.encodeWithSelector(IAgentRegistry.onCaseOpened.selector, agent));
@@ -274,7 +274,7 @@ contract AgentRegistryV2Test is Test {
         _checkBalances();
     }
 
-    /// Spec §14.1: the stake's stablecoin must be whitelisted. A token the DAO delists stops counting.
+    /// The stake's stablecoin must be whitelisted. A token the DAO delists stops counting.
     function test_isEligible_falseOnceTheStablecoinIsDelisted() public {
         vm.prank(agent);
         registry.registerAgent(address(dai), 1_000 ether, ZEN_STAKE, 0, 0, "", "");
@@ -487,7 +487,7 @@ contract AgentRegistryV2Test is Test {
         registry.requestUnstake();
     }
 
-    /// @dev §14.2 rule 2: while waiting, no stake can be added and the agent can't come back on.
+    /// @dev While waiting, no stake can be added and the agent can't come back on.
     function test_waiting_noNewStakeNoAvailability() public {
         _register(agent);
         vm.startPrank(agent);
@@ -509,7 +509,7 @@ contract AgentRegistryV2Test is Test {
         vm.stopPrank();
     }
 
-    /// @dev §14.2 rule 1: not one second early, then exactly what is left, and the agent is gone.
+    /// @dev Not one second early, then exactly what is left, and the agent is gone.
     function test_withdraw_onlyAfterCooldown_paysExactly() public {
         _register(agent);
         _register(agent2);
@@ -595,7 +595,7 @@ contract AgentRegistryV2Test is Test {
         vm.stopPrank();
     }
 
-    /// @dev §14.2 rule 3: a later cooldown change doesn't move a date already set.
+    /// @dev A later cooldown change doesn't move a date already set.
     function test_cooldownChange_doesNotMoveExistingRequest() public {
         _register(agent);
         _register(agent2);
@@ -647,7 +647,7 @@ contract AgentRegistryV2Test is Test {
         _checkBalances();
     }
 
-    /// @dev The core of Z11: an agent who asked to leave is still slashable, and withdraw then pays only the rest.
+    /// @dev The point of the cooldown: an agent who asked to leave is still slashable, and withdraw then pays only the rest.
     function test_slash_duringCooldown_thenWithdrawGetsTheRest() public {
         _register(agent);
         vm.prank(agent);

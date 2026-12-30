@@ -1,20 +1,21 @@
 /**
  * @fileoverview Sends a plan's transactions one by one, with the guards that protect the factory address.
  *
- * Used by the fork dry run (dry-run.ts, the fork test) with an impersonated deployer, and by testnet.ts with the
- * test key (the only real sends so far: testnets, v2-plan step 8). The launch (step 12) reuses it with the owner's key.
+ * Used by send.ts (the deploys), testnet.ts and test-v1.ts with a key, and by the fork dry run (dry-run.ts, the fork test)
+ * with an impersonated deployer.
  *
- * Before the first transaction: the deployer has no code (audit AU5-N2: an EIP-7702 delegation would let other code
- * spend its nonces, and nonce 33 is the factory address).
+ * Before the first transaction: the deployer has no code (an EIP-7702 delegation would let other code spend its nonces,
+ * and one of them is the factory address).
  * Before each transaction (any failure throws and sends nothing more):
  * 1. The node's chain id is the plan's.
  * 2. The deployer's nonce (pending) is exactly the transaction's nonce. A stale plan never sends.
- * 3. On a new chain, nothing but the proxy creation may use nonce ≥ 33 (W10: nonce 33 is the factory address).
+ * 3. On a new chain, nothing but the proxy creation may use the proxy nonce or a later one: the factory's address comes
+ *    from that nonce.
  * 4. The contract it will create has no code yet.
  * 5. eth_call of the exact transaction succeeds: a transaction that would revert is never sent, so a reverting
- *    initializeFresh can't burn nonce 33.
+ *    initializeFresh can't use up the proxy nonce.
  * After it: receipt status success, and the expected contract has code (asked again for up to ~20 s: a public RPC
- * behind a load balancer may answer from a node a block behind the one that gave the receipt; seen on Sepolia, T2).
+ * behind a load balancer may answer from a node a block behind the one that gave the receipt).
  * A stop carries the transactions already sent (`ExecutionStopped.sent`), so callers can still record their hashes.
  */
 

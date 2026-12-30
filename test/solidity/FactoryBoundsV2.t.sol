@@ -14,7 +14,7 @@ import {MockERC20} from "../../contracts/mocks/MockERC20.sol";
 
 /**
  * @title FactoryBoundsV2Test
- * @notice Bounds on values that would otherwise freeze money or admin for good (docs/v2-spec.md §3.5, §6.4):
+ * @notice Bounds on values that would otherwise freeze money or admin for good:
  *         - sellerAcceptTime in [1 hour, 30 days], in setSellerAcceptTime and initializeFresh: at 0 a named order's
  *           seller could stay silent forever and the buyer could never cancel;
  *         - buyerProtectionTime ≤ 365 days for offers and orders: in an order the buyer writes it, and the seller
@@ -83,7 +83,7 @@ contract FactoryBoundsV2Test is Test {
             vm.expectRevert(abi.encodeWithSelector(EscrowFactoryV2.Factory__SellerAcceptTimeOutOfRange.selector, bad));
             factory.setSellerAcceptTime(bad);
         }
-        factory.setSellerAcceptTime(min); // Ethereum's ZIP-002 value
+        factory.setSellerAcceptTime(min); // the value Ethereum uses
         assertEq(factory.sellerAcceptTime(), 1 hours);
         factory.setSellerAcceptTime(max);
         assertEq(factory.sellerAcceptTime(), 30 days);

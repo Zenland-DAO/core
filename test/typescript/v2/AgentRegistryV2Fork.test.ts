@@ -1,13 +1,12 @@
 /**
- * @fileoverview Ethereum fork: AgentRegistryV2 against the real DAO token, FeeManager, USDC and timelock
- * (docs/v2-spec.md §14.2 rule 6).
+ * @fileoverview Ethereum fork: AgentRegistryV2 against the real DAO token, FeeManager, USDC and timelock.
  *
  * Runs only with ZENLAND_FORK=1 (reads mainnet through a public RPC; every transaction stays in the local fork):
  *   ZENLAND_FORK=1 npx hardhat test nodejs test/typescript/v2/AgentRegistryV2Fork.test.ts
  *
  * Deploys the new registry with owner = the timelock, as the launch will. An agent registers with real USDC and
  * DAO tokens, asks to leave, the timelock slashes and freezes during the cooldown, a stranger can't, and the agent
- * withdraws exactly the rest after 30 days. The old registry is only read (its agent count, for step 7b).
+ * withdraws exactly the rest after 30 days. The old registry is only read (its agent count).
  */
 
 import { describe, it } from "node:test";
@@ -23,7 +22,7 @@ const DAY = 24n * 60n * 60n;
 
 const RUN = process.env.ZENLAND_FORK === "1";
 
-describe("Ethereum fork: AgentRegistryV2 owned by the timelock (spec §14)", { skip: !RUN && "set ZENLAND_FORK=1" }, function () {
+describe("Ethereum fork: AgentRegistryV2 owned by the timelock", { skip: !RUN && "set ZENLAND_FORK=1" }, function () {
     it("registers, slashes and freezes during the cooldown, withdraws the rest", async function () {
         const { viem, networkHelpers } = await hre.network.connect("ethereumFork");
         const [, agent, stranger, recipient] = await viem.getWalletClients();
@@ -36,7 +35,7 @@ describe("Ethereum fork: AgentRegistryV2 owned by the timelock (spec §14)", { s
         const zen = await viem.getContractAt("MockERC20", daoTokenAddr);
 
         const oldAgents = await oldRegistry.read.getAgentList();
-        console.error(`old registry: ${oldAgents.length} agents (they re-register in step 7b)`);
+        console.error(`old registry: ${oldAgents.length} agents (they have to re-register)`);
 
         const registry = await viem.deployContract("AgentRegistryV2", [TIMELOCK, daoTokenAddr, feeManagerAddr]);
         assert.equal(getAddress(await registry.read.owner()), getAddress(TIMELOCK));

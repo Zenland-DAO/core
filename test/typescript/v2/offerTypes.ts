@@ -1,4 +1,4 @@
-/** The EIP-712 `Offer` type exactly as docs/v2-spec.md §3.1 (and the SDK, step 3) define it. */
+/** The EIP-712 `Offer` type exactly as docs/v2-spec.md and the SDK define it. */
 export const OFFER_TYPES = {
     Offer: [
         { name: "seller", type: "address" },

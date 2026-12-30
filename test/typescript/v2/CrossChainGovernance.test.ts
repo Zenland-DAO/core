@@ -1,8 +1,8 @@
 /**
- * @fileoverview The cross-chain proposal builder (deploy/governance/crossChain.ts, docs/v2-spec.md §15.4): encodings,
+ * @fileoverview The cross-chain proposal builder (deploy/governance/crossChain.ts): encodings,
  * grouping, ETH value, refusals; and that FxGovernanceReceiver decodes the builder's Polygon batch. No network.
- * Mainnet proposals here use the Z19 stand-in timelock (deploy/v2/mainnet-stand-ins.json); the real launch file has
- * none yet, so a mainnet build from it is refused.
+ * Mainnet proposals here use a stand-in timelock (deploy/v2/mainnet-stand-ins.json); a launch file without one is
+ * refused.
  * The real bridges are exercised by CrossChainGovernanceFork.test.ts (ZENLAND_FORK=1).
  */
 
@@ -23,7 +23,7 @@ import { readLaunch } from "../../../deploy/v2/launch.ts";
 import { MAINNET, TIMELOCK as OLD_TIMELOCK } from "../../../deploy/v2/config.ts";
 
 const STAND_INS = readLaunch(new URL("../../../deploy/v2/mainnet-stand-ins.json", import.meta.url).pathname);
-/** The new DAO's timelock as the builder sees it (stand-in until DAOLand makes it), and its L2 alias. */
+/** The Zenland DAO's timelock as the builder sees it (a stand-in), and its L2 alias. */
 const TIMELOCK = STAND_INS.timelock!;
 const TIMELOCK_ALIAS = l1ToL2Alias(TIMELOCK);
 const buildProposal = (input: ProposalInput) => buildWith(input, STAND_INS);
@@ -53,8 +53,8 @@ const mixed: ProposalInput = {
     ],
 };
 
-describe("Cross-chain proposal builder (spec §15.4)", function () {
-    it("aliases a timelock as Arbitrum and OP do (the old DAO's → 0xbA8A…31eE), wrapping at 2^160", function () {
+describe("Cross-chain proposal builder", function () {
+    it("aliases a timelock as Arbitrum and OP do (the first Zenland DAO's → 0xbA8A…31eE), wrapping at 2^160", function () {
         assert.equal(l1ToL2Alias(OLD_TIMELOCK), "0xbA8A0AC657bd38c8Ef2568C1642b02d2B96F31eE");
         assert.equal(l1ToL2Alias("0xffffffffffffffffffffffffffffffffffffffff"), getAddress("0x1111000000000000000000000000000000001110"));
     });
@@ -145,7 +145,7 @@ describe("Cross-chain proposal builder (spec §15.4)", function () {
         assert.equal(l2.maxSubmissionCost, arbitrumSubmissionCost(36, parseGwei("10")));
     });
 
-    // Z19: the mainnet timelock is the new DAO's, from the launch file; the old one owns nothing of v2.
+    // The mainnet timelock comes from the launch file; the first DAO's timelock owns nothing of v2.
     const noPolygon: ProposalInput = { ...mixed, polygonReceiver: undefined, actions: mixed.actions.filter((a) => a.chain !== "polygon") };
 
     it("mainnet: the launch values' timelock sends, owns the Ethereum call and gets every Arbitrum refund", function () {
@@ -210,13 +210,13 @@ describe("Cross-chain proposal builder (spec §15.4)", function () {
     refuse("a gas limit on Polygon", one({ chain: "polygon", ...sat, gasLimit: 100000 }, { polygonReceiver: RECEIVER }), /fixed on Polygon/);
     refuse("a Base gas limit below the portal's minimum", one({ chain: "base", ...sat, gasLimit: 21000 }), /minimum/);
     refuse("another timelock on mainnet", one({ chain: "base", ...sat }, { timelock: RECEIVER }), /always the Zenland DAO timelock of the launch file/);
-    refuse("the old DAO's timelock on mainnet (Z19)", one({ chain: "base", ...sat }, { timelock: OLD_TIMELOCK }), /always the Zenland DAO timelock of the launch file/);
+    refuse("the first Zenland DAO's timelock on mainnet", one({ chain: "base", ...sat }, { timelock: OLD_TIMELOCK }), /always the Zenland DAO timelock of the launch file/);
     refuse("the sepolia network without a timelock", one({ chain: "base", ...sat }, { network: "sepolia" }), /timelock \(required on sepolia\)/);
     refuse("Polygon on sepolia", one({ chain: "polygon", ...sat }, { network: "sepolia", timelock: RECEIVER, polygonReceiver: RECEIVER }), /no Polygon bridge on sepolia/);
     refuse("an unknown network", one({ chain: "base", ...sat }, { network: "goerli", timelock: RECEIVER }), /unknown network/);
     refuse("zero fees", one({ chain: "arbitrum", ...sat }, { fees: { arbitrumMaxFeePerGasGwei: "0" } }), /above zero/);
 
-    // Ownership mistakes that would lose a chain's contracts for good (spec §15.4).
+    // Ownership mistakes that would lose a chain's contracts for good.
     const owner = (chain: string, args: unknown[], signature = "transferOwnership(address)") =>
         one({ chain, target: FACTORY, signature, args }, { polygonReceiver: RECEIVER });
     for (const chain of ["ethereum", "arbitrum", "base", "polygon"]) {
@@ -239,7 +239,7 @@ describe("Cross-chain proposal builder (spec §15.4)", function () {
         /has no owner on base/,
     );
 
-    // Calls nested in a bytes argument sit 4 bytes off every outer word (audit A-14): searched at every byte offset.
+    // Calls nested in a bytes argument sit 4 bytes off every outer word: searched at every byte offset.
     const transferTo = (to: string) => encodeFunctionData({ abi: [parseAbiItem("function transferOwnership(address)")], args: [to as Hex] });
     const NEW_IMPL = "0x0000000000000000000000000000000000001a01";
     refuse(
@@ -264,14 +264,14 @@ describe("Cross-chain proposal builder (spec §15.4)", function () {
         buildProposal(one({ chain: "arbitrum", target: FACTORY, signature: "upgradeToAndCall(address,bytes)", args: [NEW_IMPL, migrate] }));
     });
 
-    // OptimismPortal refuses a deposit above 20 M gas on Base, which would revert the whole execute (audit A-15).
+    // OptimismPortal refuses a deposit above 20 M gas on Base, which would revert the whole execute.
     refuse("a Base gas limit above the portal's 20 M maximum", one({ chain: "base", ...sat, gasLimit: 20_000_001 }), /out of range/);
     it("still builds a Base action at exactly 20 M gas, and Arbitrum up to 30 M", function () {
         buildProposal(one({ chain: "base", ...sat, gasLimit: 20_000_000 }));
         buildProposal(one({ chain: "arbitrum", ...sat, gasLimit: 30_000_000 }));
     });
 
-    // OptimismPortal meters gas per L1 block, and execute sends every Base deposit in one block (audit A-21).
+    // OptimismPortal meters gas per L1 block, and execute sends every Base deposit in one block.
     const baseSat = (gasLimit: number) => ({ chain: "base", ...sat, gasLimit });
     refuse("Base actions above 20 M gas together", { title: "t", actions: [baseSat(15_000_000), baseSat(15_000_000)] }, /whole proposal .* above 20000000/);
     refuse("a third Base action that tips the total over 20 M", { title: "t", actions: [baseSat(10_000_000), baseSat(9_000_000), baseSat(1_000_001)] }, /whole proposal/);
@@ -282,7 +282,7 @@ describe("Cross-chain proposal builder (spec §15.4)", function () {
         assert.match(p.messages[0].check, /in a later block if other deposits/);
     });
 
-    // A ticket, deposit or Fx message built by hand skips the per-chain owner checks (audit A-20).
+    // A ticket, deposit or Fx message built by hand skips the per-chain owner checks.
     const ownerToTimelock = encodeFunctionData({ abi: [parseAbiItem("function transferOwnership(address)")], args: [TIMELOCK] });
     const bridgeCalls = [
         [
@@ -306,7 +306,7 @@ describe("Cross-chain proposal builder (spec §15.4)", function () {
     }
     refuse("an Ethereum action to a bridge on sepolia too", one({ chain: "ethereum", target: SEPOLIA_BRIDGE.arbitrumInbox, data: ownerToTimelock }, { network: "sepolia", timelock: RECEIVER }), /is a bridge/);
 
-    // A failed Arbitrum ticket can be kept alive by anyone (audit A-13): the check line says what to do at once.
+    // A failed Arbitrum ticket can be kept alive by anyone: the check line says what to do at once.
     it("tells the operator to redeem or cancel a ticket that didn't redeem itself", function () {
         const check = buildProposal(one({ chain: "arbitrum", ...sat })).messages[0].check;
         assert.match(check, /keepalive/);

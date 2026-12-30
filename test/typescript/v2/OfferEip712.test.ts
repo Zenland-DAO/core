@@ -2,8 +2,8 @@
  * @fileoverview The Offer as a wallet signs it (viem signTypedData) is the Offer the factory checks.
  *
  * The Solidity tests sign the factory's own digest, which can't catch an encoding mistake shared by the contract and
- * the test. Here viem builds the EIP-712 digest from the spec's type (docs/v2-spec.md §3.1) independently, a wallet
- * client signs it, and acceptOffer must take that signature. The SDK (step 3) uses the same types.
+ * the test. Here viem builds the EIP-712 digest from the spec's type (docs/v2-spec.md) independently, a wallet
+ * client signs it, and acceptOffer must take that signature. The SDK uses the same types.
  */
 
 import { describe, it } from "node:test";
@@ -12,7 +12,7 @@ import hre from "hardhat";
 import { encodeFunctionData, hashTypedData, keccak256, parseUnits, toHex, zeroAddress } from "viem";
 import { OFFER_TYPES } from "./offerTypes.js";
 
-describe("v2 offer EIP-712 (spec §3.1)", function () {
+describe("v2 offer EIP-712", function () {
     it("viem's typed-data hash = hashOffer, and a wallet's signTypedData is accepted", async function () {
         const { viem, networkHelpers } = await hre.network.connect();
         const [dao, seller, buyer, agent, treasury] = await viem.getWalletClients();

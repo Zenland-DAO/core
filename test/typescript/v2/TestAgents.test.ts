@@ -1,5 +1,5 @@
 /**
- * @fileoverview deploy/v2/test-agents.ts's guards (v2-plan T3b, Z18). No network: amounts from the registries'
+ * @fileoverview deploy/v2/test-agents.ts's guards. No network: amounts from the registries'
  * minimums, caps, the key-file check, the USDC purchase. The real run is checked by `node deploy/v2/test-agents.ts check`.
  */
 

@@ -1,9 +1,9 @@
 /**
- * @fileoverview Reads every value step 2c (and, on Ethereum, the step-9 DAO upgrade) should have set on a chain and
+ * @fileoverview Reads every value the deployer's transactions and the DAO's proposal should have set on a chain and
  * compares it with config.ts and this release's bytecode. Read-only.
  *
- * Each line is ok, FAIL, or "pending" (Ethereum before the DAO upgrade: the deployer's part can be done while the
- * proposal isn't). `allOk` = no FAIL and no pending.
+ * Each line is ok, FAIL, or "pending" (still waiting for the DAO: the deployer's part can be done while the proposal
+ * isn't). `allOk` = no FAIL and no pending.
  */
 
 import { decodeErrorResult, encodeFunctionData, getAddress, numberToHex, parseAbi, type Address, type Hex, type PublicClient } from "viem";
@@ -44,7 +44,7 @@ const ABI = parseAbi([
     "function mavMultiplier() view returns (uint256)",
 ]);
 
-/** Deployer, proxy, timelock and Ethereum's kept contracts come from `chain.profile` (mainnet or the testnet launch). */
+/** Deployer, proxy, timelock and Ethereum's kept contracts come from `chain.profile` (mainnet or a testnet launch). */
 export async function runChecks(client: PublicClient, chain: ChainConfig, release: Release) {
     const { deployer: DEPLOYER, factoryProxy: FACTORY_PROXY, timelock: TIMELOCK } = chain.profile;
     const ETHEREUM_EXISTING = chain.profile.ethereum!; // "upgrade" chains only
@@ -58,7 +58,7 @@ export async function runChecks(client: PublicClient, chain: ChainConfig, releas
             return undefined;
         }
     };
-    /** A raw factory slot (D23 removed the getters of slots 2 and 3). */
+    /** A raw factory slot (the v2 factory has no getters for slots 2 and 3). */
     const slotWord = async (slot: bigint, as: "uint" | "address" = "uint"): Promise<bigint | Address> => {
         const word = BigInt((await client.getStorageAt({ address: FACTORY_PROXY, slot: numberToHex(slot, { size: 32 }) })) ?? 0);
         return as === "address" ? getAddress(numberToHex(word, { size: 20 })) : word;
@@ -86,14 +86,14 @@ export async function runChecks(client: PublicClient, chain: ChainConfig, releas
     const impl = state.proxy.implementation!;
     const implIsV2 = sameRuntime(release.EscrowFactoryV2, await client.getCode({ address: impl }));
     if (chain.mode === "upgrade" && !implIsV2) {
-        if (eq(impl, ETHEREUM_EXISTING.factoryImplV1)) pending("factory upgraded to v2 (DAO proposal, step 9)", `implementation is still v1 ${impl}`);
+        if (eq(impl, ETHEREUM_EXISTING.factoryImplV1)) pending("factory upgraded to v2 (DAO proposal)", `implementation is still v1 ${impl}`);
         else add(false, "factory implementation", `${impl} is neither v1 nor this build's v2`);
         add(!!state.factoryImpl, "factory v2 implementation deployed, waiting for the upgrade", state.factoryImpl?.address);
     } else {
         add(implIsV2, "factory implementation is EscrowFactoryV2 of this build", impl);
         expect("factory SIG_DEPLOYER()", await read(FACTORY_PROXY, "SIG_DEPLOYER"), release.sigDeployer);
-        // D23: a v1 proxy upgraded by plain upgradeToAndCall keeps _initialized = 1 (no migrateToV2 any more); one made
-        // fresh or migrated before D23 has 2. initializeFresh refuses both (it also needs owner() == 0).
+        // A v1 proxy upgraded by plain upgradeToAndCall keeps _initialized = 1; one made fresh, or migrated by an earlier
+        // testnet build, has 2. initializeFresh refuses both (it also needs owner() == 0).
         const init = state.proxy.initialized;
         add(chain.mode === "upgrade" ? init === 1n || init === 2n : init === 2n, "factory _initialized", `${String(init)}${chain.mode === "upgrade" ? " (1 or 2)" : " (want 2)"}`);
         expect(`factory escrowImplementations(${V2_VERSION})`, await read(FACTORY_PROXY, "escrowImplementations", [V2_VERSION]), release.escrowV2);
@@ -111,10 +111,10 @@ export async function runChecks(client: PublicClient, chain: ChainConfig, releas
     const feeManager = await read<Address>(FACTORY_PROXY, "feeManager");
     if (chain.mode === "upgrade") {
         expect("factory feeManager()", feeManager, ETHEREUM_EXISTING.feeManager);
-        // D23: no getters for v1's defaultVersion/agentRegistry any more; raw slots 3 and 2 keep v1's values.
-        expect("factory slot 3 (v1 agentRegistry, unused since D23)", await slotWord(3n, "address"), ETHEREUM_EXISTING.agentRegistryV1);
+        // The v2 factory has no getters for v1's defaultVersion/agentRegistry; raw slots 3 and 2 keep v1's values.
+        expect("factory slot 3 (v1 agentRegistry, unused in v2)", await slotWord(3n, "address"), ETHEREUM_EXISTING.agentRegistryV1);
         expect("factory escrowImplementations(1)", await read(FACTORY_PROXY, "escrowImplementations", [1n]), ETHEREUM_EXISTING.escrowV1);
-        expect("factory slot 2 (v1 defaultVersion, unused since D23)", await slotWord(2n), 1n);
+        expect("factory slot 2 (v1 defaultVersion, unused in v2)", await slotWord(2n), 1n);
     } else {
         expect("factory feeManager() is the FeeManager found", feeManager, state.feeManager?.address);
         expect("factory slot 3 empty (no v1 registry)", await slotWord(3n, "address"), "0x0000000000000000000000000000000000000000");
@@ -127,7 +127,7 @@ export async function runChecks(client: PublicClient, chain: ChainConfig, releas
         if (chain.mode === "fresh") {
             const fmBuild = chain.profile.feeManager;
             add(sameRuntime(release[fmBuild], await client.getCode({ address: feeManager })), `FeeManager code is this build's ${fmBuild}`);
-            // AU14-N4: prove it is FeeManagerV2 by behaviour too: renounceOwnership() from the owner itself reverts.
+            // Prove it is FeeManagerV2 by behaviour too: renounceOwnership() from the owner itself reverts.
             if (fmBuild === "FeeManagerV2" && owner) {
                 const why = await renounceRefusal(feeManager, owner);
                 add(why === "Fee__RenounceDisabled", "FeeManager renounceOwnership() from its owner reverts Fee__RenounceDisabled", why);
@@ -164,7 +164,7 @@ export async function runChecks(client: PublicClient, chain: ChainConfig, releas
             for (const key of Object.keys(REGISTRY_V2_LAUNCH) as (keyof typeof REGISTRY_V2_LAUNCH)[]) {
                 const got = await read<bigint>(r, key);
                 const want = REGISTRY_V2_LAUNCH[key];
-                if (got !== want && got === REGISTRY_V2_DEFAULTS[key]) pending(`AgentRegistryV2 ${key}() = ${want} (DAO proposal, step 9)`, `${got}, the constructor's value`);
+                if (got !== want && got === REGISTRY_V2_DEFAULTS[key]) pending(`AgentRegistryV2 ${key}() = ${want} (DAO proposal)`, `${got}, the constructor's value`);
                 else expect(`AgentRegistryV2 ${key}()`, got, want);
             }
             expect("AgentRegistryV2 owner()", await read(r, "owner"), TIMELOCK);

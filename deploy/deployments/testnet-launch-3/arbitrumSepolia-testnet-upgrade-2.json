@@ -1,5 +1,5 @@
 {
-  "step": "S3d",
+  "step": "testnet upgrade 2",
   "factoryProxy": "0x582353Da1C83857618D582aa499aB0c8032C87Fb",
   "implementation": "0x08112Fa646009Cd020cA1782E8Ca5a1Ed7A2e795",
   "deployer": "0x43095a35f6374545668F356CF9de0897e9c2Ae72",
